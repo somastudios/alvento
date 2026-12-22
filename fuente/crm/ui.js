@@ -22,9 +22,13 @@ export function solo(control, guarda, { lee = c => c.value, listo = 'Guardado.' 
 export const elige = (ops, valor, attrs = {}) => { const s = h('select', attrs, ops.map(([v, t]) => h('option', { value: v }, t))); s.value = valor ?? ''; return s; };
 export const interruptor = (nombre, valor, guarda, ayuda) => h('label.interruptor', {}, h('span', {}, nombre, ayuda && h('small', {}, ayuda)), solo(h('input', { type: 'checkbox', role: 'switch', checked: valor }), guarda, { lee: c => c.checked }));
 export const pestanas = (ops, actual, f, nombre) => h('div.pestanas', { role: 'group', ariaLabel: nombre }, ops.map(([k, t, n]) => h('button', { type: 'button', ariaPressed: String(k === actual), onclick: () => f(k) }, t, n ? h('b', {}, String(n)) : null)));
-export const vacio = (texto, accion) => h('div.vacio', {}, h('i.hilo', { ariaHidden: 'true' }), h('p', {}, texto), accion);
+export const vacio = (texto, accion) => h('div.vacio', {}, h('p', {}, texto), accion);
 export const cifra = (nombre, valor, nota) => h('div.cifra', {}, h('span', {}, nombre), h('strong', {}, valor), nota && h('small', {}, nota));
-export const mini = (id, clase = 'mini') => h(`img.${clase}`, { src: `../img/prendas/${id}-frente-500.webp`, alt: '', loading: 'lazy', onerror: e => { e.target.style.visibility = 'hidden'; } });
+/* global __CAJAS__ */
+const CAJAS = __CAJAS__;
+/** Hoodie y pants encimados como en la tienda: cada foto ocupa su parte del mismo cuadro. */
+export const maniqui = (a, b) => h('div.maniqui', {}, h('div', {}, [b, a].map(id => { const c = CAJAS[id], e = mini(id, 'pieza'); if (c) e.style.cssText = `left:${c[0] * 100}%;top:${c[1] * 100}%;width:${(c[2] - c[0]) * 100}%;height:${(c[3] - c[1]) * 100}%`; return e; })));
+export const mini = (id, clase = 'mini') => h(`img.${clase}`, { src: `../peli/giro-${id}.webp`, alt: '', loading: 'lazy', onerror: e => { e.target.style.visibility = 'hidden'; } });
 export const dinero = c => c === null || c === undefined ? 'Por confirmar' : `${c < 0 ? '− ' : ''}${pesos(Math.abs(c))}`;
 export async function copia(t, dicho = 'Copiado.') { try { await navigator.clipboard.writeText(t); aviso(dicho); } catch { prompt('Copia este texto:', t); } }
 export function csv(nombre, filas) { const c = v => { let t = String(v ?? ''); if (/^[=+\-@\t]/.test(t) && !/^-?[\d.]+$/.test(t)) t = `'${t}`; return `"${t.replace(/"/g, '""')}"`; }; const u = URL.createObjectURL(new Blob(['\ufeff' + filas.map(f => f.map(c).join(',')).join('\r\n')], { type: 'text/csv' })); h('a', { href: u, download: nombre }).click(); setTimeout(() => URL.revokeObjectURL(u), 4000); }

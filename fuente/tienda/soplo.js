@@ -1,57 +1,60 @@
-// Sóplale: el micrófono (o el dedo) se vuelve viento. El audio se mide aquí mismo,
-// en el teléfono: no se graba, no se guarda y no sale a ningún lado.
-import { $, h, icono } from '../comun/dom.js';
-import { escena, g, cuerpo, mueve, acota, suave, hay3d, alPintar, despierta } from './escena.js';
-import { viento, beaufort, rafaga, calmado } from './viento.js';
-import { comparte, aviso, ocupa } from './ui.js';
+// Tira el hoodie de un soplido: el micrófono (o el dedo) mueve la película del tendedero.
+// El audio se mide aquí mismo, en el teléfono: no se graba y no sale a ningún lado.
+import { $, h } from '../comun/dom.js';
+import { serie, lector, anima, vigila, acota, mezcla, calmado } from './peli.js';
+import { comparte, aviso, ocupa, lamina, letrero } from './ui.js';
+const BEAUFORT = ['Calma', 'Ventolina', 'Brisa muy débil', 'Brisa ligera', 'Brisa moderada', 'Brisa fresca', 'Brisa fuerte', 'Viento fuerte', 'Temporal', 'Temporal fuerte', 'Temporal duro', 'Borrasca', 'Huracán'];
+const beaufort = f => { const n = Math.max(0, Math.min(12, Math.round(f * 12))); return { n, nombre: BEAUFORT[n] }; };
+// Fuerza (0 a 1) → cuadro de la película. Del 60 en adelante ya se fue.
+const CURVA = [[0, 2], [.2, 11], [.4, 19], [.6, 27], [.8, 37], [1, 52]], FIN = 85;
+const MANO = matchMedia('(pointer: fine)').matches ? 'el cursor' : 'el dedo';
+const cuadro = f => { for (let i = 1; i < CURVA.length; i++) if (f <= CURVA[i][0]) { const [a, x] = CURVA[i - 1], [b, y] = CURVA[i]; return mezcla(x, y, (f - a) / (b - a)); } return CURVA.at(-1)[1]; };
 export function montaSoplo(sec) {
-  const foro = $('.soplo-foro', sec), boton = $('.soplo-boton', sec), num = $('.beaufort-n', sec), nom = $('.beaufort-nombre', sec), aguja = $('.beaufort-aguja', sec), fin = $('.soplo-fin', sec);
-  let audio = null, nivel = 0, dedo = 0, maximo = 0, vuelo = 0, vv = 0, ido = false, ultimo = -1, sinSoplo = 0;
-  const b = cuerpo('hoodie-gris', { ligera: 1.15 });
-  function apaga() { if (!audio) return; audio.pistas.getTracks().forEach(t => t.stop()); audio.ctx.close(); audio = null; nivel = 0; boton.textContent = 'Soplar'; boton.setAttribute('aria-pressed', 'false'); }
+  const foro = $('.soplo-foro', sec), boton = $('.soplo-boton', sec), num = $('.soplo-n', sec), nom = $('.soplo-nombre', sec), aguja = $('.soplo-aguja', sec), fin = $('.soplo-fin', sec), llego = $('.soplo-llegaste', fin);
+  $('.mano', sec).textContent = MANO; const s = serie(`peli/tendedero-${innerWidth < 861 ? 'm' : 'g'}.bin`), l = lector(s, { guarda: 16 }); l.alPintar(() => { if (!l.lienzo.isConnected) { foro.append(l.lienzo); foro.classList.add('con-peli'); } });
+  let audio = null, nivel = 0, dedo = 0, maximo = 0, ultimo = -1, callado = 0, k = 2, estado = 'cuelga', espera = 0, t = 0, tiro = false;
+  const lee = () => { boton.textContent = audio ? 'Terminar' : 'Usar el micrófono'; boton.setAttribute('aria-pressed', String(Boolean(audio))); };
+  function apaga() { if (!audio) return; audio.pistas.getTracks().forEach(x => x.stop()); audio.ctx.close(); audio = null; nivel = 0; lee(); }
   boton.addEventListener('click', () => {
     if (audio) { termina(); return; }
     ocupa(boton, async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error('sin micrófono');
         const pistas = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }), ctx = new (window.AudioContext || webkitAudioContext)(); await ctx.resume();
-        const an = ctx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = .5; ctx.createMediaStreamSource(pistas).connect(an); audio = { pistas, ctx, an, d: new Uint8Array(an.frequencyBinCount), piso: 60, desde: performance.now() }; maximo = 0; sinSoplo = 0; fin.hidden = true; boton.textContent = 'Ya soplé'; boton.setAttribute('aria-pressed', 'true'); { const c = foro.getBoundingClientRect(); if (c.top < 0 || c.bottom > innerHeight) scrollTo({ top: scrollY + c.top - 58, behavior: calmado.matches ? 'auto' : 'smooth' }); } aviso('Acércate al micrófono y sopla.');
-      } catch (e) { aviso(e.name === 'NotAllowedError' ? 'Sin micrófono no hay problema, desliza el dedo rápido sobre la sudadera.' : 'No encontramos tu micrófono, desliza el dedo rápido sobre la sudadera.'); }
-    });
+        const an = ctx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = .5; ctx.createMediaStreamSource(pistas).connect(an); audio = { pistas, ctx, an, d: new Uint8Array(an.frequencyBinCount), piso: 60, desde: performance.now() };
+        maximo = 0; callado = 0; tiro = false; fin.hidden = true; const c = foro.getBoundingClientRect(); if (c.top < 0 || c.bottom > innerHeight) foro.scrollIntoView({ block: 'center', behavior: calmado.matches ? 'auto' : 'smooth' }); aviso('Acércate al micrófono y sopla.');
+      } catch (e) { aviso(e.name === 'NotAllowedError' ? `No hay permiso para el micrófono, pasa ${MANO} rápido sobre el hoodie.` : `No encontramos tu micrófono, pasa ${MANO} rápido sobre el hoodie.`); }
+    }).then(lee);
   });
   // Un soplido es ruido grave, fuerte y sostenido; la voz sube y baja.
   function oye(dt) {
-    if (!audio) { nivel = 0; return; } audio.an.getByteFrequencyData(audio.d); let s = 0; const n = Math.max(6, Math.round(500 / (audio.ctx.sampleRate / 1024))); for (let i = 1; i <= n; i++) s += audio.d[i]; s /= n;
-    audio.piso += (Math.min(s, audio.piso + 30) - audio.piso) * dt * .15; const v = acota((s - audio.piso - 26) / (232 - audio.piso)) ** 1.3; nivel += (v * 1.12 - nivel) * Math.min(1, dt * (v > nivel ? 5 : 2.2));
+    if (!audio) { nivel = 0; return; } audio.an.getByteFrequencyData(audio.d); let x = 0; const n = Math.max(6, Math.round(500 / (audio.ctx.sampleRate / 1024))); for (let i = 1; i <= n; i++) x += audio.d[i]; x /= n;
+    audio.piso += (Math.min(x, audio.piso + 30) - audio.piso) * dt * .15; const v = acota((x - audio.piso - 26) / (232 - audio.piso)) ** 1.3; nivel += (v * 1.12 - nivel) * Math.min(1, dt * (v > nivel ? 5 : 2.2));
   }
   let ux = null, ut = 0; foro.addEventListener('pointermove', e => { if (ux !== null) { const v = Math.abs(e.clientX - ux) / Math.max(8, e.timeStamp - ut); dedo = Math.min(1.08, dedo + acota(v / 4.2) * .16); } ux = e.clientX; ut = e.timeStamp; }, { passive: true }); foro.addEventListener('pointerleave', () => { ux = null; });
-  foro.tabIndex = 0; foro.style.touchAction = 'pan-y'; foro.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); dedo = Math.min(1.08, dedo + .2); despierta(); } });
+  foro.tabIndex = 0; foro.style.touchAction = 'pan-y'; foro.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); dedo = Math.min(1.08, dedo + .22); } });
   function termina() {
     const f = beaufort(maximo); apaga(); if (maximo < .12) { aviso('Casi no se sintió, sopla más cerca del micrófono.'); return; }
-    fin.hidden = false; $('.soplo-llegaste', fin).textContent = `Llegaste a ${f.nombre.toLowerCase()}`; $('.soplo-manda', fin).onclick = e => ocupa(e.currentTarget, () => imagen(f));
+    fin.hidden = false; llego.textContent = tiro ? `Lo tiraste con fuerza ${f.n}, ${f.nombre.toLowerCase()}.` : `Llegaste a fuerza ${f.n}, ${f.nombre.toLowerCase()}. El hoodie sigue colgado.`; $('.soplo-manda', fin).onclick = e => ocupa(e.currentTarget, () => imagen(f));
   }
   async function imagen(f) {
-    await document.fonts.ready; const c = h('canvas', { width: 1080, height: 1920 }), x = c.getContext('2d'); const gr = x.createLinearGradient(0, 0, 0, 1920); gr.addColorStop(0, '#f1e6d9'); gr.addColorStop(1, '#cfae8d'); x.fillStyle = gr; x.fillRect(0, 0, 1080, 1920);
-    x.textAlign = 'center'; x.fillStyle = '#17140f'; x.font = '900 620px Archivo'; x.globalAlpha = .12; x.fillText(String(f.n), 540, 860); x.globalAlpha = 1;
-    const img = new Image(); img.src = `${document.documentElement.dataset.raiz}img/prendas/hoodie-gris-espalda.webp`; await img.decode(); x.save(); x.translate(540, 860); x.rotate(-.05 - f.n * .02); x.drawImage(img, -400, -418, 800, 836); x.restore();
-    x.font = 'italic 88px "Instrument Serif"'; x.fillText('Le soplé a la sudadera', 540, 270); x.font = '900 108px Archivo'; const t = f.nombre.toUpperCase(); while (x.measureText(t).width > 940) x.font = `900 ${parseInt(x.font.slice(4)) - 6}px Archivo`; x.fillText(t, 540, 1510); x.font = '500 46px Archivo'; x.fillText(`Fuerza ${f.n} de 12 en la escala Beaufort`, 540, 1590); x.font = '800 54px Archivo'; x.fillText('ALVENTO', 540, 1770);
-    const bl = await new Promise(r => c.toBlob(r, 'image/png')); await comparte({ texto: `Llegué a ${f.nombre.toLowerCase()}. A ver tú: ${new URL(document.documentElement.dataset.raiz, location.href).href}#soplale`, archivo: new File([bl], 'soplale-alvento.png', { type: 'image/png' }) });
+    const archivo = await lamina(async x => {
+      const q = s.cerca(Math.min(70, Math.round(cuadro(Math.min(1, f.n / 12))))), foto = q >= 0 ? await createImageBitmap(s.trozos[q]) : null; if (foto) { const a = 1500, w = a * foto.width / foto.height, v = acota((q - 20) / 30), cx = foto.width < foto.height ? .5 + .2 * v : .63 + .12 * v; x.drawImage(foto, 540 - cx * w, 330, w, a); } // el hoodie al centro, aunque ya vaya volando
+      letrero(x, `Fuerza ${f.n} de 12`, 330, 128, 760); letrero(x, f.nombre, 420, 62, 500);
+    }, 'soplido-alvento.png');
+    await comparte({ texto: `Llegué a fuerza ${f.n} soplándole a un hoodie. Inténtalo aquí: ${new URL(document.documentElement.dataset.raiz, location.href).href}#soplale`, archivo });
   }
-  $('.soplo-otra', fin).addEventListener('click', () => { fin.hidden = true; maximo = 0; });
-  function avanza(dt) {
-    oye(dt); dedo *= Math.exp(-dt * .9); const f = Math.max(nivel, dedo); viento.soplo = f; maximo = Math.max(maximo, f); const r = beaufort(f);
-    if (r.n !== ultimo) { ultimo = r.n; num.textContent = r.n; nom.textContent = r.nombre; } aguja.style.transform = `scaleX(${acota(f, .01)})`;
-    if (audio && maximo > .3) { sinSoplo = f < .12 ? sinSoplo + dt : 0; if (sinSoplo > 1.6) termina(); } else if (!audio && fin.hidden && maximo > .55 && f < .1) termina();
-    if (f > .86 && !ido) { ido = true; vv = .2; } return f;
+  $('.soplo-otra', fin).addEventListener('click', () => { fin.hidden = true; maximo = 0; tiro = false; });
+  function paso(dt) {
+    t += dt; oye(dt); dedo *= Math.exp(-dt * .9); const f = Math.max(nivel, dedo); maximo = Math.max(maximo, f); const r = beaufort(f);
+    if (r.n !== ultimo) { ultimo = r.n; num.textContent = r.n; nom.textContent = r.nombre; } aguja.style.transform = `scaleX(${acota(f, .004)})`;
+    if (audio && maximo > .3) { callado = f < .12 ? callado + dt : 0; if (callado > 1.6) termina(); } else if (!audio && fin.hidden && maximo > .55 && f < .1) termina();
+    if (estado === 'cuelga') { k += (cuadro(f) - k) * (1 - Math.exp(-dt * 6)); if (f > .84 && k > 40) { estado = 'vuela'; tiro = true; } }
+    else if (estado === 'vuela') { k = Math.min(FIN, k + dt * 34); if (k >= FIN) { espera += dt; if (espera > 1.3 && f < .3) { estado = 'vuelve'; espera = 0; } } }
+    else { k -= dt * 62; if (k <= 6) { k = 6; estado = 'cuelga'; } }
+    // Colgado nunca está quieto: se mece entre cuadros vecinos, más con más viento.
+    const mece = estado === 'cuelga' && !calmado.matches ? Math.sin(t * (1.5 + f * 9)) * (1.6 + f * 3.4) : 0; l.ve(acota(k + mece, 0, FIN));
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) apaga(); });
-  escena({ el: foro, alSalir() { if (audio && performance.now() - audio.desde < 1500) return; apaga(); dedo = 0; viento.soplo = 0; }, pinta(gg, dt, c) {
-    const f = avanza(dt), W = innerWidth; if (c.bottom < innerHeight * .15 || c.top > innerHeight * .85) { viento.soplo = 0; if (audio && performance.now() - audio.desde > 1500) apaga(); }
-    if (ido) { vv += dt * 1.15; vuelo += vv * dt; if (vuelo > 1.5) { ido = false; vv = 0; vuelo = -1; dedo = 0; } } else if (vuelo < 0) vuelo = Math.min(0, vuelo + dt * .5 * (.12 - vuelo));
-    const v = calmado.matches ? 0 : vuelo, al = Math.min(c.height * .86, c.width * .92); mueve(b, dt); const d = viento.x < 0 ? -1 : 1, e = v > 0 ? v * v : 0, s = v < 0 ? -v : 0;
-    const guarda = b.ladeo; b.ladeo += d * (e * 1.7 - s * .5); b.meta = Math.PI * (f > .45 || maximo > .45 ? 1 : 0);
-    const x = c.left + c.width / 2 + b.x * 1.4 + d * e * W * .75 - d * s * s * W * .6, y = c.top + c.height * .47 + b.y * 1.4 - e * c.height * .8 - Math.sin(s * 3.14) * 60 - s * c.height * .5;
-    g.sombra(b, { x: c.left + c.width / 2 + b.x * 2, y: c.top + c.height * .955, ancho: al * .8 * (1 - f * .3), alto: 56, fuerza: .42 * (1 - acota(Math.abs(v) * 1.6)) * (1 - f * .4) }); g.prenda(b, { x, y, alto: al }); b.ladeo = guarda;
-  } });
-  if (!hay3d()) { const id = setInterval(() => { if (!document.hidden) avanza(.05); }, 50); addEventListener('pagehide', () => clearInterval(id), { once: true }); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) apaga(); }); let fuera = null;
+  vigila(foro, { cerca: () => s.baja(), entra: () => { fuera ||= anima(paso); }, sale: () => { if (audio && performance.now() - audio.desde < 1500) return; apaga(); dedo = 0; fuera?.(); fuera = null; l.suelta(); }, margen: '90% 0px' });
 }

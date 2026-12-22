@@ -1,14 +1,14 @@
-// El CRM de ALVENTO: entrar, activar la cuenta y moverse entre secciones.
+// El CRM de Alvento: entrar, activar la cuenta y moverse entre secciones.
 import { $, $$, h, icono } from '../comun/dom.js';
-import { WORDMARK } from '../tienda/wordmark.js';
+import { MARCA } from '../comun/marca.js';
 import * as api from './api.js';
 import { aviso, boton, campo, ocupa } from './ui.js';
 import { hoy, pedidos } from './pedidos.js';
 import { prendas, codigos, outfits, drops } from './catalogo.js';
 import { ventas, rachas, ajustes } from './dinero.js';
-const raiz = $('#crm'), V = { hoy: ['Hoy', hoy, 'viento'], pedidos: ['Pedidos', pedidos, 'bolsa'], prendas: ['Prendas e inventario', prendas, 'percha'], ventas: ['Ventas y gastos', ventas, 'dinero'], codigos: ['Códigos', codigos, 'etiqueta'], rachas: ['Rachas', rachas, 'cintas'], outfits: ['Outfits', outfits, 'corazon'], drops: ['Drops y avisos', drops, 'campana'], ajustes: ['Ajustes', ajustes, 'perillas'] };
+const raiz = $('#crm'), V = { hoy: ['Hoy', hoy, 'viento'], pedidos: ['Pedidos', pedidos, 'bolsa'], prendas: ['Prendas e inventario', prendas, 'percha'], ventas: ['Ventas y gastos', ventas, 'dinero'], codigos: ['Códigos', codigos, 'etiqueta'], rachas: ['Enlaces', rachas, 'mandar'], outfits: ['Outfits', outfits, 'corazon'], drops: ['Drops y avisos', drops, 'campana'], ajustes: ['Ajustes', ajustes, 'perillas'] };
 const CORTO = { prendas: 'Prendas', ventas: 'Ventas' }, a = v => `#/${v}`;
-const marca = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '8 -699 5083 711'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'ALVENTO'); p.setAttribute('d', WORDMARK.d); s.append(p); return s; };
+const marca = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', `0 0 ${MARCA.w} ${MARCA.h}`); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'Alvento'); p.setAttribute('d', MARCA.d); s.append(p); return s; };
 const espera = () => h('div.cargando', { role: 'status' }, h('i.hilo.mueve', { ariaHidden: 'true' }), h('span.solo-voz', {}, 'Cargando'));
 let vez = 0;
 const cascaron = (titulo, ...c) => { raiz.className = 'puerta'; raiz.replaceChildren(h('main', {}, h('div.logo', {}, marca()), h('h1', {}, titulo), ...c)); };
@@ -33,7 +33,7 @@ function armazon() {
 }
 async function ruta() {
   const z = $('#vista'); if (!z) return; const [, k = 'hoy', resto] = location.hash.split('/'), v = V[k] ? k : 'hoy', mia = ++vez, misma = z.dataset.v === v;
-  document.title = `${V[v][0]} | ALVENTO`; $$('[data-v]', raiz).forEach(e => e.tagName === 'A' && (e.dataset.v === v ? e.setAttribute('aria-current', 'page') : e.removeAttribute('aria-current'))); z.dataset.v = v;
+  document.title = `${V[v][0]} | Alvento`; $$('[data-v]', raiz).forEach(e => e.tagName === 'A' && (e.dataset.v === v ? e.setAttribute('aria-current', 'page') : e.removeAttribute('aria-current'))); z.dataset.v = v;
   if (!misma) { z.replaceChildren(h('h1', {}, V[v][0]), espera()); scrollTo(0, 0); }
   const nueva = h('div.vista'); try { await V[v][1](nueva, { ir: ruta, a, resto, salir: () => { if (api.muestra) location.href = location.pathname; else puerta(); } }); if (mia === vez) z.replaceChildren(h('h1', {}, V[v][0]), nueva); }
   catch (e) { if (mia !== vez || !z.isConnected) return; console.warn(e); if (e.clave === 'solo_equipo') return activa(); z.replaceChildren(h('h1', {}, V[v][0]), h('div.vacio', {}, h('p', {}, api.explica(e)), boton('Reintentar', () => ruta()))); }

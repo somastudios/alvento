@@ -12,3 +12,12 @@ __pycache__/
 .DS_Store
 /js/*.*.js
 /css/*.*.css
+# Lo que produce el taller 3D: pesa mucho y se vuelve a hacer
+/herramientas/3d/sim/
+/herramientas/3d/final/
+/herramientas/3d/log/
+/herramientas/3d/web/
+/herramientas/3d/tex_*.png
+/herramientas/3d/fila.txt
+/herramientas/3d/fila.tmp
+/herramientas/3d/fila.cerrojo
