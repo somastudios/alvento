@@ -1,0 +1,13 @@
+{
+  "name": "alvento",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generar": "node herramientas/generar.mjs",
+    "prueba:sql": "node pruebas/sql.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "pg": "^8.23.1"
+  }
+}

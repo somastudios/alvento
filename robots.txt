@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /crm/
+Sitemap: https://somastudios.github.io/alvento/sitemap.xml

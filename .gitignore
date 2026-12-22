@@ -1,0 +1,12 @@
+kit/
+PLAN*.md
+*.zip
+node_modules/
+v/
+venv/
+__pycache__/
+*.blend
+*.blend1
+/salida/
+.env*
+.DS_Store
