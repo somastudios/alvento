@@ -14,7 +14,7 @@ def mide(car,ciclo=False):
     r=dict(cuadros=len(fs),dañados=sum(q is None for q in L)); L=[q for q in L if q is not None]
     if len(L)<4: return r
     d=np.array([np.abs(a-b).mean() for a,b in zip(L,L[1:])]); v=np.array([np.median(d[max(0,i-3):i+4]) for i in range(len(d))]); t=d/np.maximum(v,1e-3); r['tirón más grande']=round(float(t.max()),2); r['en el cuadro']=int(t.argmax())+1
-    if ciclo: r['cierre del ciclo']=round(float(np.abs(L[-1]-L[0]).mean()/np.median(d)),2)
+    if ciclo: r['cierre del ciclo']=round(float(np.abs(L[-1]-L[0]).mean()/np.median(np.r_[d[-3:],d[:3]])),2)   # contra los cuadros de junto, no contra toda la película
     # parpadeo: la orilla que va y viene (cambia a un lado y regresa) entre tres cuadros seguidos
     p=[]
     for a,b,c in zip(L,L[1:],L[2:]): x=b[...,3]-a[...,3]; y=c[...,3]-b[...,3]; o=(np.abs(x)>24)&(np.abs(y)>24)&(np.sign(x)!=np.sign(y)); e=cv2.morphologyEx((b[...,3]>128).astype(np.uint8),cv2.MORPH_GRADIENT,np.ones((3,3),np.uint8)); p.append(o.sum()/max(1,e.sum()))

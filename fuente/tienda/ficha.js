@@ -21,7 +21,7 @@ export function guia(tipo = 'hoodie') {
   const c = h('div.guia'), pinta = () => {
     const p = PRENDAS.find(x => x.tipo === tipo), mia = miTalla(tipo);
     c.replaceChildren(h('div.pestanas', { role: 'group', ariaLabel: 'Prenda' }, [['hoodie', 'Hoodie'], ['pants', 'Pants']].map(([k, n]) => h('button', { type: 'button', ariaPressed: String(k === tipo), onclick: () => { tipo = k; pinta(); } }, n))),
-      h('p', {}, `Tu talla de ${p.corto.toLowerCase()}`), h('div.tallas', { role: 'group', ariaLabel: 'Tu talla' }, ['S', 'M', 'L', 'XL'].map(t => h('button', { type: 'button', ariaPressed: String(t === mia), onclick: () => { ponTalla(tipo, t); pinta(); } }, t))), h('p.nota', {}, mia ? 'La página la recordará en este teléfono.' : 'Elígela una vez y la página la recordará.'),
+      h('p', {}, `Tu talla de ${p.corto.toLowerCase()}`), h('div.tallas', { role: 'group', ariaLabel: 'Tu talla' }, ['S', 'M', 'L', 'XL'].map(t => h('button', { type: 'button', ariaPressed: String(t === mia), onclick: () => { ponTalla(tipo, t); pinta(); } }, t))), h('p.nota', {}, mia ? 'La página la recordará en este dispositivo.' : 'Elígela una vez y la página la recordará.'),
       h('table', {}, h('caption', {}, 'Medidas de la talla M, con la prenda extendida'), h('tbody', {}, p.guia.map(([k, v]) => h('tr', {}, h('th', { scope: 'row' }, k), h('td', {}, v))))), h('p.nota', {}, 'Las medidas de S, L y XL están por confirmarse. Compara la M con una prenda que ya te quede.'));
   }; pinta(); pantalla({ titulo: 'Guía de tallas', contenido: c });
 }
