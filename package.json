@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "generar": "node herramientas/generar.mjs",
-    "prueba:sql": "node pruebas/sql.mjs"
+    "prueba:sql": "node pruebas/sql.mjs",
+    "prueba:tienda": "node pruebas/tienda.cjs",
+    "prueba:crm": "node pruebas/crm.cjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
