@@ -10,3 +10,5 @@ __pycache__/
 /salida/
 .env*
 .DS_Store
+/js/*.*.js
+/css/*.*.css

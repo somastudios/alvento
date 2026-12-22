@@ -68,7 +68,9 @@ export function abreBolsa() {
     lista.replaceChildren(...lineas.map(l => { const q = prenda(l.id), base = document.documentElement.dataset.raiz, cambiaN = d => { l.n = Math.min(10, l.n + d); if (l.n < 1) lineas = lineas.filter(x => x !== l); cambia(); };
       return h('li', {}, h('a.mini', { href: `${base}tienda/${l.id}/` }, h('img', { src: `${base}img/prendas/${l.id}-frente-500.webp`, alt: '', loading: 'lazy' })), h('div', {}, h('strong', {}, q.nombre), h('span', {}, `${q.color}, talla ${l.talla}`), h('span.precio', {}, precio(q))),
         h('div.paso', { role: 'group', ariaLabel: `Cantidad de ${q.nombre} ${q.color}` }, h('button', { type: 'button', ariaLabel: 'Quitar una', onclick: () => cambiaN(-1) }, icono('menos', 18)), h('output', {}, String(l.n)), h('button', { type: 'button', ariaLabel: 'Agregar una', disabled: l.n >= 10, onclick: () => cambiaN(1) }, icono('mas', 18)))); }));
-    if (!lista.isConnected) cuerpo.replaceChildren(lista, forma); totales(); cotiza();
+    if (!lista.isConnected) cuerpo.replaceChildren(lista, forma);
+    if (!codigo || !tot.textContent) totales(); // con código, el total espera la cotización para no brincar
+    cotiza();
   }
   abierta = { pinta }; pinta();
 }

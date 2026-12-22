@@ -1,18 +1,17 @@
 // Arma el sitio: junta el código, le pone huella al nombre y escribe cada página.
 import { build } from 'esbuild';
-import { mkdir, writeFile, readFile, rm, readdir } from 'node:fs/promises';
+import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { basename } from 'node:path';
 globalThis.document = { documentElement: { dataset: { raiz: './' } } }; globalThis.localStorage = { getItem: () => null, setItem() {} }; const f0 = globalThis.fetch; globalThis.fetch = () => Promise.reject(new Error('sin red al generar'));
 const { PRENDAS, FOTO_FIT } = await import('../fuente/tienda/datos.js'); globalThis.fetch = f0; const { WORDMARK } = await import('../fuente/tienda/wordmark.js');
 // Cuando haya dominio propio, cámbialo aquí: solo lo usan los buscadores y las vistas previas.
 const SITIO = process.env.SITIO || 'https://somastudios.github.io/alvento/';
-await rm('js', { recursive: true, force: true }); await rm('css', { recursive: true, force: true });
-const r = await build({ entryPoints: { tienda: 'fuente/tienda/main.js', crm: 'fuente/crm/main.js' }, bundle: true, minify: true, format: 'esm', target: 'es2022', outdir: 'js', entryNames: '[name].[hash]', metafile: true, legalComments: 'none' });
-const js = n => 'js/' + basename(Object.keys(r.metafile.outputs).find(x => basename(x).startsWith(n + '.')));
+await build({ entryPoints: { tienda: 'fuente/tienda/main.js', crm: 'fuente/crm/main.js' }, bundle: true, minify: true, format: 'esm', target: 'es2022', outdir: 'js', entryNames: '[name]', legalComments: 'none' });
+// Siempre los mismos archivos; la huella va en el enlace para que nadie se quede con una versión vieja.
+const huella = m => createHash('sha256').update(m).digest('hex').slice(0, 8), js = async n => `js/${n}.js?v=${huella(await readFile(`js/${n}.js`))}`;
 await mkdir('css', { recursive: true });
-async function css(n, ruta) { const t = await readFile(ruta, 'utf8'), m = (await build({ stdin: { contents: t, loader: 'css' }, minify: true, write: false })).outputFiles[0].text, p = `css/${n}.${createHash('sha256').update(m).digest('hex').slice(0, 8).toUpperCase()}.css`; await writeFile(p, m); return p; }
-const cssT = await css('tienda', 'fuente/tienda/estilo.css'), cssC = await css('crm', 'fuente/crm/estilo.css'), jsT = js('tienda'), jsC = js('crm');
+async function css(n, ruta) { const t = await readFile(ruta, 'utf8'), m = (await build({ stdin: { contents: t, loader: 'css' }, minify: true, write: false })).outputFiles[0].text, p = `css/${n}.css`; await writeFile(p, m); return `${p}?v=${huella(m)}`; }
+const cssT = await css('tienda', 'fuente/tienda/estilo.css'), cssC = await css('crm', 'fuente/crm/estilo.css'), jsT = await js('tienda'), jsC = await js('crm');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const marca = extra => `<svg viewBox="8 -699 5083 711" role="img" aria-label="ALVENTO"><path ${extra || ''} d="${WORDMARK.d}"/></svg>`;
 const foto = (R, n, alt, { max = 1024, sizes = '100vw', prisa = false } = {}) => `<picture><source type="image/avif" srcset="${R}img/fotos/${n}-768.avif 768w${max ? `, ${R}img/fotos/${n}-${max}.avif ${max}w` : ''}" sizes="${sizes}"><img src="${R}img/fotos/${n}-768.webp" alt="${esc(alt)}" ${prisa ? '' : 'loading="lazy" '}decoding="async"></picture>`;
@@ -84,4 +83,4 @@ await writeFile('404.html', `<!doctype html><html lang="es-MX"><head><meta chars
 `);
 await writeFile('robots.txt', `User-agent: *\nDisallow: /crm/\nSitemap: ${SITIO}sitemap.xml\n`);
 await writeFile('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', ...PRENDAS.map(p => `tienda/${p.id}/`), ...['negro-negro', 'negro-gris', 'gris-negro', 'gris-gris'].map(x => `fit/${x}/`)].map(u => `<url><loc>${SITIO}${u}</loc></url>`).join('')}</urlset>\n`);
-const t = async f => ((await readFile(f)).length / 1024).toFixed(0) + ' KB'; console.log('listo', jsT, await t(jsT), jsC, await t(jsC), cssT, await t(cssT)); process.exit(0);
+const t = async f => ((await readFile(f.split('?')[0])).length / 1024).toFixed(0) + ' KB'; console.log('listo', jsT, await t(jsT), jsC, await t(jsC), cssT, await t(cssT)); process.exit(0);

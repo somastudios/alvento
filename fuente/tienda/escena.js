@@ -259,6 +259,8 @@ const dibuja = m => { gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m
 const luces = (u, k = 1) => { gl.uniform3fv(u.uSol, luzDia.sol); gl.uniform3f(u.uSolColor, ...luzDia.color.map(v => v * k)); gl.uniform3f(u.uCielo, ...luzDia.cielo.map(v => v * k)); };
 
 export const g = {
+  /** Dibuja solo dentro de un rectángulo de la pantalla. */
+  dentro(c, fn) { const k = lienzo.width / vista().W, H = lienzo.height; gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.round(c.left * k), Math.round(H - c.bottom * k), Math.round(c.width * k), Math.round(c.height * k)); try { fn(); } finally { gl.disable(gl.SCISSOR_TEST); } },
   /** Pinta un cuerpo. x, y es su centro en pantalla y alto su altura en px. Devuelve false si aún no carga. */
   prenda(b, { x, y, alto, alfa = 1, foco = null, luz = 1, chica = false }) {
     let a = Math.atan2(Math.sin(b.giro), Math.cos(b.giro)), lado = 'frente';

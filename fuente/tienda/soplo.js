@@ -15,7 +15,7 @@ export function montaSoplo(sec) {
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error('sin micrófono');
         const pistas = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }), ctx = new (window.AudioContext || webkitAudioContext)(); await ctx.resume();
-        const an = ctx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = .5; ctx.createMediaStreamSource(pistas).connect(an); audio = { pistas, ctx, an, d: new Uint8Array(an.frequencyBinCount), piso: 60 }; maximo = 0; sinSoplo = 0; fin.hidden = true; boton.textContent = 'Ya soplé'; boton.setAttribute('aria-pressed', 'true'); aviso('Acércate al micrófono y sopla.');
+        const an = ctx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = .5; ctx.createMediaStreamSource(pistas).connect(an); audio = { pistas, ctx, an, d: new Uint8Array(an.frequencyBinCount), piso: 60, desde: performance.now() }; maximo = 0; sinSoplo = 0; fin.hidden = true; boton.textContent = 'Ya soplé'; boton.setAttribute('aria-pressed', 'true'); { const c = foro.getBoundingClientRect(); if (c.top < 0 || c.bottom > innerHeight) scrollTo({ top: scrollY + c.top - 58, behavior: calmado.matches ? 'auto' : 'smooth' }); } aviso('Acércate al micrófono y sopla.');
       } catch (e) { aviso(e.name === 'NotAllowedError' ? 'Sin micrófono no hay problema, desliza el dedo rápido sobre la sudadera.' : 'No encontramos tu micrófono, desliza el dedo rápido sobre la sudadera.'); }
     });
   });
@@ -45,8 +45,8 @@ export function montaSoplo(sec) {
     if (f > .86 && !ido) { ido = true; vv = .2; } return f;
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) apaga(); });
-  escena({ el: foro, alSalir() { apaga(); dedo = 0; viento.soplo = 0; }, pinta(gg, dt, c) {
-    const f = avanza(dt), W = innerWidth; if (c.bottom < innerHeight * .15 || c.top > innerHeight * .85) { viento.soplo = 0; if (audio) apaga(); }
+  escena({ el: foro, alSalir() { if (audio && performance.now() - audio.desde < 1500) return; apaga(); dedo = 0; viento.soplo = 0; }, pinta(gg, dt, c) {
+    const f = avanza(dt), W = innerWidth; if (c.bottom < innerHeight * .15 || c.top > innerHeight * .85) { viento.soplo = 0; if (audio && performance.now() - audio.desde > 1500) apaga(); }
     if (ido) { vv += dt * 1.15; vuelo += vv * dt; if (vuelo > 1.5) { ido = false; vv = 0; vuelo = -1; dedo = 0; } } else if (vuelo < 0) vuelo = Math.min(0, vuelo + dt * .5 * (.12 - vuelo));
     const v = calmado.matches ? 0 : vuelo, al = Math.min(c.height * .86, c.width * .92); mueve(b, dt); const d = viento.x < 0 ? -1 : 1, e = v > 0 ? v * v : 0, s = v < 0 ? -v : 0;
     const guarda = b.ladeo; b.ladeo += d * (e * 1.7 - s * .5); b.meta = Math.PI * (f > .45 || maximo > .45 ? 1 : 0);
