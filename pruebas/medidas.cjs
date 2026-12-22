@@ -10,7 +10,7 @@ const { chromium } = require('playwright'), S = 'http://localhost:8080/alvento/'
     }
     for (const w of [320, 390, 768, 1024, 1440]) for (const ruta of ['', 'tienda/pants-gris/', 'fit/gris-negro/']) { const p = await b.newPage({ viewport: { width: w, height: 800 } }); await p.route(/supabase/, r => r.abort()); await p.goto(S + ruta); await p.waitForTimeout(500); const x = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (x > 0) console.log('DESBORDA', w, ruta, x); await p.close(); }
   } else {
-    const p = await b.newPage({ viewport: { width: 390, height: 844 } }); await p.route(/supabase/, r => r.abort()); await p.addInitScript(() => sessionStorage.setItem('alv.intro', '1')); await p.goto(S); await p.waitForTimeout(1500);
+    const p = await b.newPage({ viewport: { width: 390, height: 844 } }); await p.route(/supabase/, r => r.abort()); await p.addInitScript(() => window.alvSinIntro = true); await p.goto(S); await p.waitForTimeout(1500);
     for (let v = 0; v < 4; v++) { const fps = await p.evaluate(async () => { document.documentElement.style.scrollBehavior = 'auto'; const H = document.body.scrollHeight - innerHeight; let n = 0; const t = performance.now(); for (let i = 0; i <= 90; i++) { scrollTo(0, H * i / 90); await new Promise(requestAnimationFrame); n++; } return Math.round(n / (performance.now() - t) * 1000); }); await p.evaluate(() => { scrollTo(0, 0); gc(); }); await p.waitForTimeout(300); console.log('vuelta', v + 1, (await p.evaluate(() => performance.memory.usedJSHeapSize) / 1048576).toFixed(1), 'MB,', fps, 'cuadros/s sin tarjeta gráfica'); }
   }
   await b.close();

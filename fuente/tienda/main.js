@@ -1,13 +1,13 @@
 // La portada, la película que se mueve con el scroll y lo que une a la página.
 import { $, $$, h, guarda } from '../comun/dom.js';
 import { rpc, explica } from '../comun/base.js';
-import { video, serie, lector, anima, vigila, calma, acota, calmado, lento } from './peli.js';
+import { serie, lector, anima, vigila, calma, acota, calmado, pulso, anota } from './peli.js';
+import { aguanta, cinta, cintaVideo, pintor, puedeCinta, rolloDe } from './cinta.js';
 import { alCambiarDatos, ajustes, whats } from './datos.js';
 import { abreBolsa } from './bolsa.js';
 import { montaFit, abreLista, abreEnlace, deRuta, pintaCorazones } from './fit.js';
 import { montaDrop, montaFicha, guia, avisame } from './ficha.js';
 import { montaSoplo } from './soplo.js';
-import { montaNombre } from './nombre.js';
 import { montaEnlace, llegada } from './enlace.js';
 import { intro } from './intro.js';
 import { aviso, ocupa, pantalla } from './ui.js';
@@ -15,25 +15,41 @@ const raiz = document.documentElement, RAIZ = raiz.dataset.raiz, ancha = matchMe
 
 /* ── Portada: alguien camina sin cuerpo ── */
 function portada(sec) {
-  const foro = $('.portada-foro', sec), botones = $$('[data-tono]', sec); let viva = null, seVe = false, tono = 'negro'; const viejas = [];
-  const anda = async p => { if (await p.toca()) return; addEventListener('pointerdown', () => { if (seVe) p.toca(); }, { once: true }); };
-  function pon(t) {
-    const [r, w, alto] = ancha.matches ? ['g', 864, 1152] : ['m', 720, 960], vieja = viva; if (vieja) viejas.push(vieja);
-    const p = video(foro, { src: `${RAIZ}peli/camina-${t}-${r}.mp4`, w, h: alto, alPrimero: () => { if (p !== viva) return; p.lienzo.style.opacity = 1; const van = viejas.splice(0); if (van.length) setTimeout(() => { for (const x of van) x.quita(); foro.classList.add('con-peli'); }, 420); } });
-    if (!p) { viejas.length = 0; return; } p.lienzo.style.opacity = vieja ? 0 : 1;
-    // Al cambiar de color conserva el paso: la misma zancada, otra tela.
-    if (vieja) p.v.addEventListener('loadedmetadata', () => { p.v.currentTime = vieja.v.currentTime; }, { once: true });
-    viva = p; if (seVe) anda(p);
+  const foro = $('.portada-foro', sec), botones = $$('[data-tono]', sec), FPS = 30, CHICA = { r: 'm', w: 720, h: 960 }; let talla = ancha.matches ? { r: 'g', w: 864, h: 1152 } : CHICA, modo = puedeCinta ? cinta : cintaVideo;
+  const url = t => `${RAIZ}peli/camina-${t}-${talla.r}.mp4`, abre = t => Object.assign(modo(url(t)), { tono: t });
+  let p = null, viva = null, nueva = null, mezcla = 0, pos = 0, seVe = false, fuera = null, tono = 'negro', visto = false, formada = false, seco = 0;
+  const marca = () => { for (const b of botones) { const e = b.dataset.tono === tono; b.setAttribute('aria-pressed', e); b.toggleAttribute('data-viene', e && Boolean(viva) && tono !== viva.tono && !mezcla); } };
+  // Los dos colores son la misma caminata con otra tela: van en el mismo cuadro y solo cambia el color.
+  function entra() { if (nueva || !viva || tono === viva.tono) return; nueva = abre(tono); formada = false; if (nueva.esVideo) { nueva.v.currentTime = viva.v.currentTime; nueva.anda().catch(() => {}); } marca(); }
+  // Si el teléfono no puede con esta película: primero la chica, luego un <video> normal, y al último se queda la foto.
+  function baja(porque) {
+    anota(`portada ${talla.r}`, porque); fuera?.(); fuera = null; viva?.quita(); nueva?.quita(); p?.quita(); p = viva = nueva = null; mezcla = seco = 0; visto = false; foro.classList.remove('con-peli');
+    if (talla !== CHICA) talla = CHICA; else if (modo === cinta) modo = cintaVideo; else return; pide();
+  }
+  function paso(dt) {
+    if (viva.error) { baja(viva.error); return; }
+    let f, g; if (viva.esVideo) { f = viva.toma(); g = nueva?.toma(); }
+    else {
+      pos += dt * FPS; const k = Math.floor(pos); viva.prepara(k); f = viva.toma(k); if (nueva && !formada) formada = nueva.espera(k + 7); if (nueva && formada) { nueva.prepara(k); g = nueva.toma(k); }
+      const va = mezcla ? Math.min(viva.ultimo, nueva.ultimo) : viva.ultimo; if (va < k) pos = Math.min(pos, Math.max(0, va + 1)); // el reloj espera a los cuadros
+    }
+    if (f) { p.sube(0, f); f.close?.(); } if (g) { p.sube(1, g); g.close?.(); }
+    if (!visto && !f) { if ((!viva.rollo || viva.rollo.completo) && (seco += dt) > 3) baja('sin cuadros'); return; }
+    if (nueva && !mezcla && p.listas[1] && (nueva.esVideo || nueva.ultimo >= viva.ultimo)) { mezcla = .0001; marca(); }
+    if (mezcla) { mezcla = Math.min(1, mezcla + dt / .95); if (mezcla === 1) { p.cambia(); viva.suelta(); viva = nueva; nueva = null; mezcla = 0; p.listas[1] = false; marca(); entra(); } } else if (!f) return;
+    p.pinta(mezcla * mezcla * (3 - 2 * mezcla)); pulso('portada'); if (!visto) { visto = true; foro.append(p.lienzo); foro.classList.add('con-peli'); }
+  }
+  const anda = async () => { if (!seVe || !viva || fuera) return; if (viva.esVideo) { try { await viva.anda(); } catch { addEventListener('pointerdown', anda, { once: true }); return; } } else { pos = viva.salta(Math.floor(pos)); formada = false; } fuera ||= anima(paso); }, para = () => { fuera?.(); fuera = null; viva?.suelta(); nueva?.suelta(); };
+  async function pide() {
+    if (viva || calmado.matches) return; if (talla !== CHICA && !await aguanta(talla.w, talla.h * 2)) talla = CHICA; if (viva) return; p = pintor(foro, talla.w, talla.h); if (!p) { anota('portada', 'sin WebGL'); return; } viva = abre(tono); anda();
+    setTimeout(() => { if (!navigator.connection?.saveData && viva?.tono === 'negro' && modo === cinta) rolloDe(url('gris')); }, 5000);
   }
   if (!calmado.matches) {
-    vigila(foro, { entra: () => { seVe = true; if (viva) anda(viva); }, sale: () => { seVe = false; viva?.para(); } });
+    vigila(foro, { entra: () => { seVe = true; anda(); }, sale: () => { seVe = false; para(); } });
     // Primero la foto, luego la intro y al último la caminata: así nadie compite por la red.
-    if (!lento()) { const img = $('img', foro), pide = () => { if (!viva) pon(tono); }, ya = () => { if (raiz.classList.contains('con-intro')) { addEventListener('alv:manta', pide, { once: true }); setTimeout(pide, 3500); } else pide(); }; if (img.complete) ya(); else img.addEventListener('load', ya, { once: true }); }
+    const img = $('img', foro), ya = () => { if (raiz.classList.contains('con-intro')) { addEventListener('alv:manta', () => { if (modo === cinta) rolloDe(url(tono)); }, { once: true }); addEventListener('alv:abre', pide, { once: true }); setTimeout(pide, 12000); } else pide(); }; if (img.complete) ya(); else img.addEventListener('load', ya, { once: true });
   }
-  for (const b of botones) b.addEventListener('click', () => {
-    if (b.dataset.tono === tono) return; tono = b.dataset.tono; for (const x of botones) x.setAttribute('aria-pressed', x === b);
-    if (calmado.matches || lento()) $('img', foro).src = `${RAIZ}peli/camina-${tono}.webp`; else pon(tono);
-  });
+  for (const b of botones) b.addEventListener('click', () => { if (b.dataset.tono === tono) return; tono = b.dataset.tono; if (!visto) { $('img', foro).src = `${RAIZ}peli/camina-${tono}.webp`; if (viva) { viva.quita(); viva = abre(tono); } } marca(); if (visto) entra(); });
 }
 
 /* ── Así se arma: el dedo mueve la película ── */
@@ -73,9 +89,12 @@ addEventListener('pageswap', e => {
 addEventListener('pageshow', () => $$('a.foro').forEach(f => { f.style.viewTransitionName = ''; }));
 
 const monta = (s, fn) => { const e = $(s); if (e) try { fn(e); } catch (x) { console.error('Alvento', s, x); } };
+if (/[?&]diagnostico/.test(location.search)) import(new URL(`${RAIZ}js/diagnostico.js`, document.baseURI).href).catch(() => {});
 barra(); intro();
+// Quien pidió menos movimiento en su teléfono ve la página quieta, pero puede encenderla.
+{ const b = $('[data-mueve]'); if (b && calmado.pide) { const va = !calmado.matches; b.textContent = va ? 'Quitar animaciones' : 'Ver con animaciones'; b.hidden = false; b.addEventListener('click', () => { guarda.pon('mueve', va ? null : 1); location.reload(); }); } }
 monta('#portada', portada); monta('#drop', montaDrop); monta('#cosido', cosido); monta('#fit', s => montaFit(s, deRuta(document.body.dataset.fit)));
-monta('#soplale', montaSoplo); monta('#nombre', montaNombre); monta('#enlace', montaEnlace); if (document.body.dataset.prenda) montaFicha(); pintaCorazones();
+monta('#soplale', montaSoplo); monta('#enlace', montaEnlace); if (document.body.dataset.prenda) montaFicha(); pintaCorazones();
 
 function menu() {
   const ligas = $$('.barra-ligas a').map(a => {

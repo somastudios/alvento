@@ -57,7 +57,7 @@ export function montaDrop(sec) {
   if (calmado.matches) return; let fuera = null;
   for (const t of tarjetas) { t._foro.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { const c = t._foro.getBoundingClientRect(); t._x = acota((e.clientX - c.left) / c.width - .5, -.5, .5); } }); t._foro.addEventListener('pointerleave', () => { t._x = 0; }); }
   const paso = () => { for (const t of tarjetas) { if (t._g.usado || t.hidden) continue; const c = t._foro.getBoundingClientRect(), q = acota((c.top + c.height / 2) / innerHeight, -.3, 1.3) - .5; t._g.ve(FRENTE - q * VISTAS * .42 - t._x * VISTAS * .3 + t._i * 1.2); } };
-  vigila(rejilla, { cerca: () => { if (!lento()) calma(() => { for (const t of tarjetas) if (!t.hidden) t._g.carga(); }); }, entra: () => { fuera ||= anima(paso); }, sale: () => { fuera?.(); fuera = null; for (const t of tarjetas) t._g.lector.suelta(); }, margen: '70% 0px' });
+  vigila(rejilla, { cerca: () => { calma(() => { for (const t of tarjetas) if (!t.hidden) t._g.carga(); }); }, entra: () => { fuera ||= anima(paso); }, sale: () => { fuera?.(); fuera = null; for (const t of tarjetas) t._g.lector.suelta(); }, margen: '70% 0px' });
 }
 
 /** Ver la tela de cerca: un toque acerca ese punto y otro lo aleja. Acercada, el dedo la recorre y el ratón la sigue. */
@@ -83,7 +83,7 @@ export function montaFicha() {
   vuelta.addEventListener('click', () => { g.carga(); g.voltea(); });
   lupa(foro, g.alta);
   // Al llegar da una vuelta completa: así se nota que se puede girar.
-  if (!lento()) g.carga(); if (!calmado.matches && !lento()) { let ya = false; g.serie.alLlegar(() => { if (ya || g.usado || g.serie.hay < g.serie.n / 2) return; ya = true; g.ve(FRENTE - VISTAS, true); g.ve(FRENTE); }); }
+  g.carga(); if (!calmado.matches) { let ya = false; g.serie.alLlegar(() => { if (ya || g.usado || g.serie.hay < g.serie.n / 2) return; ya = true; g.ve(FRENTE - VISTAS, true); g.ve(FRENTE); }); }
   function pinta() {
     const v = p.tallas.find(t => t.talla === talla), no = v?.hay === false, otras = p.tipo === 'hoodie' ? pantses() : hoodies();
     const compra = !p.abierta ? [h('p', {}, p.publicada ? p.estado === 'proximo' ? 'Este drop todavía no abre.' : 'Este drop ya cerró.' : 'Esta prenda no está a la venta por ahora.'), h('button.boton.lleno', { type: 'button', onclick: () => avisame() }, 'Avísame del siguiente')]

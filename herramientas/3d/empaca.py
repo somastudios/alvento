@@ -30,9 +30,14 @@ PLUMA=float(arg('pluma',0))
 if __name__=='__main__':
     modo,car,sal=sys.argv[1:4]; W,H=int(sys.argv[4]),int(sys.argv[5]); rec=float(arg('recorte',0)) or None; fs=sum([sorted(glob.glob(f'{c}/[0-9]*.png')) for c in car.split(',')],[]); fs=fs[int(arg('desde',0)):int(arg('hasta',len(fs)))]
     if modo=='video':
-        crf,fps=arg('crf','25'),arg('fps','30'); p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H*2}','-r',fps,'-i','-','-an','-c:v','libx264','-preset',arg('preset','veryslow'),'-crf',crf,'-pix_fmt','yuv420p','-profile:v','high','-level',arg('level','4.1'),'-g',arg('g','60'),'-bf','2','-x264-params','aq-mode=3:deblock=-1,-1','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-vf','scale=out_color_matrix=bt709:out_range=tv','-movflags','+faststart',sal],stdin=subprocess.PIPE)
+        crf,fps=arg('crf','25'),arg('fps','30'); lado=arg('mascara')=='lado'; p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W*3//2}x{H}' if lado else f'{W}x{H*2}','-r',fps,'-i','-','-an','-c:v','libx264','-preset',arg('preset','veryslow'),'-crf',crf,'-pix_fmt','yuv420p','-profile:v','high','-level',arg('level','4.1'),'-g',arg('g','60'),'-keyint_min',arg('g','60'),'-sc_threshold','0','-bf',arg('bf','2'),'-x264-params','aq-mode=3:deblock=-1,-1','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-vf','scale=out_color_matrix=bt709:out_range=tv','-movflags','+faststart',sal],stdin=subprocess.PIPE)
         with ThreadPoolExecutor(3) as ex:
-            for j in ex.map(lambda r:(lambda i:np.vstack([relleno(i),np.repeat(i[...,3:],3,2)]).astype(np.uint8))(lee(r,W,H,rec)),fs): p.stdin.write(j.tobytes())
+            # mascara=lado: la máscara va a la derecha y a la mitad, para que el cuadro quepa en el decodificador de cualquier teléfono (1080 × 1920)
+            def junta(r):
+                i=lee(r,W,H,rec); m=np.repeat(i[...,3:],3,2)
+                if lado: q=np.zeros((H,W//2,3),np.float32); q[:H//2]=cv2.resize(m,(W//2,H//2),interpolation=cv2.INTER_AREA); return np.hstack([relleno(i),q]).astype(np.uint8)
+                return np.vstack([relleno(i),m]).astype(np.uint8)
+            for j in ex.map(junta,fs): p.stdin.write(j.tobytes())
         p.stdin.close(); p.wait()
     elif modo=='alta':   # las ocho vistas quietas, con el mismo recorte que el giro para que caigan exactamente encima
         ide=arg('id'); f=open(f'{sal}/giro-{ide}.bin','rb').read(); caja=json.loads(f[4:4+struct.unpack('<I',f[:4])[0]])['caja']; os.makedirs(f'{sal}/alta',exist_ok=True)

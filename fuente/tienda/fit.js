@@ -58,10 +58,10 @@ export function montaFit(sec, inicio) {
     const s = serie(rutaGiro(id)), l = lector(s, { gira: true, guarda: 14 }); l.lienzo.className = 'peli pieza'; l.lienzo.style.zIndex = slot === 'a' ? 2 : 1; acomoda(l.lienzo, id); s.baja(); l.ve(m.angulo); return { id, l, s };
   }
   function pon(slot, c) { const vieja = capas[slot]; capas[slot] = c; c.l.ve(m.angulo); c.l.alPintar(() => { if (!c.l.lienzo.isConnected && capas[slot] === c) { foro.append(c.l.lienzo); imgs[slot].style.visibility = 'hidden'; vieja?.l.quita(); if (m.quieto && !quitaVuelta) m.posa(); } }); }
-  const carga = () => { if (lento() && !m.usado) return; for (const [slot, id] of [['a', a], ['b', b]]) if (capas[slot]?.id !== id) pon(slot, capa(slot, id)); };
+  const carga = () => { for (const [slot, id] of [['a', a], ['b', b]]) if (capas[slot]?.id !== id) pon(slot, capa(slot, id)); };
   /** Da una vuelta completa y a medio camino, de espaldas y a toda velocidad, cambia la prenda. */
   function vuelta(cambios, dir) {
-    for (const [slot, id] of cambios) fija(slot, id); if (calmado.matches || !seVe || lento()) { for (const c of ['a', 'b']) if (capas[c]) { capas[c].l.quita(); capas[c] = null; imgs[c].style.visibility = ''; } if (seVe) carga(); return; }
+    for (const [slot, id] of cambios) fija(slot, id); if (calmado.matches || !seVe) { for (const c of ['a', 'b']) if (capas[c]) { capas[c].l.quita(); capas[c] = null; imgs[c].style.visibility = ''; } if (seVe) carga(); return; }
     const nuevas = cambios.map(([slot, id]) => [slot, capa(slot, id)]); let t = 0, hecho = false; quitaVuelta?.(); const de = m.angulo, a1 = FRENTE + Math.round((de - FRENTE) / (VISTAS / 8)) * (VISTAS / 8) + dir * VISTAS, DUR = .9;
     const fuera = anima(dt => {
       if (!nuevas.every(([, c]) => c.s.hay || c.s.falla) && t < .3) { t = Math.min(t + dt * .2, .29); return; } t += dt; const k = Math.min(1, t / DUR), e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2; m.ve(de + (a1 - de) * e, true);
@@ -95,8 +95,8 @@ export function regalo(de, { titulo, abre }) {
   const foro = h('div.regalo-foro'); let m = null, pedida = false;
   const boton = h('button.boton.claro', { type: 'button', onclick: () => destapa() }, 'Destapar');
   const pan = pantalla({ titulo: de ? `${de} te mandó esto` : 'Te mandaron esto', clase: 'llena', contenido: h('div.regalo', {}, foro, h('div.regalo-texto', {}, h('p', {}, titulo), boton)), alCerrar: () => { m?.quita(); if (abre) setTimeout(abre, 160); } });
-  const destapa = () => { if (pedida) return; pedida = true; boton.disabled = true; if (m) m.rasga(); else pan.cerrar(); }; boton.focus(); foro.addEventListener('click', destapa);
-  if (!calmado.matches && !lento()) manta(foro, { plazo: 6000, espera: true, alRasgar: () => pan.el.classList.add('rasga'), alFin: () => pan.cerrar() }).then(x => { m = x; if (!pan.el.isConnected) m.quita(); }).catch(() => {});
+  const destapa = () => { if (pedida) return; pedida = true; boton.disabled = true; m?.rasga(); }; boton.focus(); foro.addEventListener('click', destapa);
+  manta(foro, { plazo: 9000, espera: true, alRasgar: () => pan.el.classList.add('rasga'), alFin: () => pan.cerrar() }).then(x => { m = x; if (!pan.el.isConnected) m.quita(); else if (pedida) m.rasga(); }).catch(() => { if (pedida) pan.cerrar(); });
 }
 /** Lo que trae el enlace: prenda, fit, lista u outfit del equipo. */
 export async function abreEnlace() {

@@ -4,9 +4,21 @@
 //   serie: un solo archivo con los cuadros en WebP; llega salteado y se va llenando.
 import { h } from '../comun/dom.js';
 const RAIZ = document.documentElement.dataset.raiz;
-export const calmado = matchMedia('(prefers-reduced-motion: reduce)');
+const pide = matchMedia('(prefers-reduced-motion: reduce)');
+/** El teléfono pide menos movimiento, salvo que la persona haya tocado "Ver animaciones". */
+export const calmado = { get matches() { return pide.matches && !document.documentElement.classList.contains('mueve'); }, get pide() { return pide.matches; } };
 export const acota = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mezcla = (a, b, k) => a + (b - a) * k, suave = (a, b, v) => { const k = acota((v - a) / (b - a)); return k * k * (3 - 2 * k); };
-const red = navigator.connection; export const lento = () => Boolean(red && (red.saveData || /2g|3g/.test(red.effectiveType || '') || (red.downlink && red.downlink < 1.6)));
+// Qué tan rápido baja de verdad. Lo que dice el teléfono ("3g", "ahorro") no sirve para decidir: hay 4G que se reportan como 3G.
+let kbps = 0; export const mideRed = (bytes, ms) => { if (bytes > 60000) kbps = kbps ? kbps * .5 + bytes * 8 / ms * .5 : bytes * 8 / ms; };
+/** Solo aplaza las fotos en alta; nunca apaga lo que se mueve. */
+export const lento = () => Boolean(navigator.connection?.saveData || (kbps && kbps < 1000));
+
+/** Cuántos cuadros se pintaron y el peor tirón. Lo leen las pruebas y ?diagnostico. */
+const pulsos = window.alvPulsos = {};
+export function pulso(n) { const t = performance.now(), p = pulsos[n] ||= { cuadros: 0, desde: t, t, tiron: 0 }; if (p.cuadros && t - p.t < 1500) p.tiron = Math.max(p.tiron, t - p.t); p.cuadros++; p.t = t; }
+
+/** Lo que falló, para ?diagnostico. La página sigue como si nada. */
+export const fallas = window.alvFallas = []; export const anota = (donde, e) => { fallas.push(`${donde}: ${e?.message || e}`); };
 
 /* ── Un solo reloj ── */
 const tareas = new Set(); let antes = 0, corre = 0;
@@ -67,14 +79,14 @@ export function serie(ruta) {
   if (abiertas.has(ruta)) return abiertas.get(ruta);
   const s = { n: 0, w: 0, h: 0, caja: null, trozos: [], hay: 0, lista: false, falla: false }, oyentes = new Set(); abiertas.set(ruta, s); s.alLlegar = f => { oyentes.add(f); if (s.n) f(); return () => oyentes.delete(f); };
   s.baja = async () => {
-    s.baja = async () => {}; try {
+    s.baja = async () => {}; const t0 = performance.now(); try {
       const r = await fetch(RAIZ + ruta); if (!r.ok || !r.body) throw new Error('serie'); const lector = r.body.getReader(); let b = new Uint8Array(1 << 18), n = 0, cab = 0, i = 0, ini = 0;
       const mete = x => { if (n + x.length > b.length) { const c = new Uint8Array(Math.max(b.length * 2, n + x.length)); c.set(b.subarray(0, n)); b = c; } b.set(x, n); n += x.length; };
       for (;;) {
         const { done, value } = await lector.read(); if (value) mete(value);
         if (!cab && n > 4) { const l = new DataView(b.buffer).getUint32(0, true); if (n >= 4 + l) { const c = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + l))); Object.assign(s, { n: c.n, w: c.w, h: c.h, caja: c.caja || null, orden: c.o, tam: c.t }); s.trozos = new Array(c.n); cab = 1; ini = 4 + l; const total = ini + c.t.reduce((p, q) => p + q, 0); if (total > b.length) { const d = new Uint8Array(total); d.set(b.subarray(0, n)); b = d; } } }
         let nuevo = false; while (cab && i < s.n && n >= ini + s.tam[i]) { s.trozos[s.orden[i]] = new Blob([b.subarray(ini, ini + s.tam[i])], { type: 'image/webp' }); ini += s.tam[i]; i++; s.hay = i; nuevo = true; }
-        if (i === s.n && cab) s.lista = true; if (nuevo) for (const f of oyentes) f(); if (done) break;
+        if (i === s.n && cab && !s.lista) { s.lista = true; mideRed(n, performance.now() - t0); } if (nuevo) for (const f of oyentes) f(); if (done) break;
       }
     } catch { s.falla = !s.hay; abiertas.delete(ruta); for (const f of oyentes) f(); }
   };
@@ -89,7 +101,7 @@ export function lector(s, { guarda: cupo = 14, gira = false, lienzo = h('canvas.
   const lleva = k => da(Math.round(gira ? k * s.n / VISTAS : k));
   function pinta() {
     if (!s.n) return; if (!sabe) { sabe = true; meta = lleva(crudo); } let mejor = -1, d = 1e9; for (const k of fotos.keys()) { const e = lejos(k, meta); if (e < d) { d = e; mejor = k; } }
-    if (mejor >= 0 && mejor !== puesto) { if (lienzo.width !== s.w) { lienzo.width = s.w; lienzo.height = s.h; } puesto = mejor; x.clearRect(0, 0, s.w, s.h); x.drawImage(fotos.get(mejor), 0, 0); alPintar?.(mejor); }
+    if (mejor >= 0 && mejor !== puesto) { if (lienzo.width !== s.w) { lienzo.width = s.w; lienzo.height = s.h; } puesto = mejor; x.clearRect(0, 0, s.w, s.h); x.drawImage(fotos.get(mejor), 0, 0); pulso(gira ? 'giro' : 'serie'); alPintar?.(mejor); }
     if (d > 0) abre(s.cerca(meta)); for (let i = 1; i <= Math.min(5, cupo >> 1); i++) abre(da(meta + dir * i));
   }
   const quita = s.alLlegar(pinta);
