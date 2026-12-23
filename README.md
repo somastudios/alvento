@@ -21,39 +21,42 @@ No edites `index.html`, `js/` ni `css/` a mano, el generador los sobrescribe.
 
 | Carpeta | Qué hay |
 | --- | --- |
-| `fuente/tienda` | La tienda. `peli.js` reproduce las películas y lo demás se apoya en él |
+| `fuente/tienda` | La tienda. `tela.js` dibuja la ropa, `visor.js` la gira, `armado.js` la cose e `intro.js` abre la página |
 | `fuente/crm` | El CRM |
 | `fuente/comun` | Lo que comparten: conexión a la base, la marca y utilidades |
-| `peli` | Las películas ya renderizadas, listas para la web |
+| `peli` | Las prendas 3D, las películas y sus fotos fijas, listas para la web |
 | `herramientas` | El generador, las tarjetas para compartir y el taller 3D |
 | `sql` | Base de datos en orden (`00` a `03`) y su reversa (`99`, borra todo) |
 | `pruebas` | Base, tienda, CRM, micrófono, medidas y pulido |
 
-## Las películas
+## Ver la tienda en otro estado
 
-Las prendas de la página no son fotos animadas: son patrones de costura en centímetros, cosidos por una simulación de tela y renderizados cuadro por cuadro en Blender. Todo está en `herramientas/3d`.
+La página cambia sola según el estado del drop en la base. Para verla de otra forma sin tocar nada:
 
-1. `patron.py` corta las piezas del hoodie y del pants con las medidas de la talla M.
-2. `tela.py` y `manta.py` son la física. Los `peli_*.py` simulan cada escena.
-3. `peliculas.py escena parte/partes` renderiza sus cuadros con transparencia.
-4. `empaca.py` los convierte en lo que carga la página.
+- `?ver=proximo`, `?ver=abierto` o `?ver=cerrado` enseñan cada estado.
+- `?diagnostico` dice qué puede y qué no puede ese teléfono, sirve para mandar una captura si algo no se ve.
 
-El wordmark (`logo.py`) está trazado sobre la foto del relieve. La firma del pants (`firma.json`) sale de Pinyon Script, una letra de licencia libre muy parecida a la bordada: si aparece el vector original, se cambia en ese archivo.
+## La ropa en 3D
 
-Hay dos formatos. Los que corren solos (`.mp4`) traen el color arriba y la transparencia abajo, un shader los junta. Los que mueve el dedo o el scroll (`.bin`) son un solo archivo con todos los cuadros en WebP: primero llegan salteados, para que se puedan usar mientras baja el resto.
+El hoodie y el pants son patrones de costura en centímetros, cosidos por una simulación de tela. El 3D es más amplio que la talla M real: enseña la prenda, no la mide.
 
-Cuando una prenda deja de girar, `peli/alta` pone encima la misma vista en alta: por eso siempre se detiene en una de ocho posiciones.
+- **Prendas vivas:** se dibujan al momento en la tarjeta gráfica, con la luz ya calculada en Blender. Cada una son tres archivos: `hoodie.malla`, `hoodie-luz.webp` y `hoodie-marca.webp`. Los dos colores salen de la misma malla, por eso al cambiarlos no se mueve nada.
+- **Películas:** la intro (`manta-*.mp4`) y la portada (`camina-*.mp4`) sí están renderizadas cuadro por cuadro. El video trae el color y la transparencia juntos, y `cinta.js` los separa.
+- **Fotos fijas:** `giro-*`, `fit-*` y `cosido*` son lo que se ve mientras carga el 3D, o si el teléfono no puede con él.
 
-Si falta una película, el generador quita su sección y la página sigue funcionando. Para esconder una a propósito: `SIN=cosido,tendedero npm run generar`.
+`ritmo.js` cuida que la ropa vaya fluida: si los cuadros tardan, baja la nitidez antes que la velocidad.
 
-Para volver a hacerlas desde cero, dentro de `herramientas/3d` (con cuatro núcleos son unas cuatro horas):
+Si falta una prenda o una película, el generador quita su sección y la página sigue funcionando. Para esconder una a propósito: `SIN=hoodie.malla npm run generar`.
+
+Para volver a hacerlas desde cero está `herramientas/3d/LEEME.md`. Después de cambiar una prenda, un encuadre o un color:
 
 ```bash
-./simula.sh                          # las telas, quedan en sim/
-cp fila.ejemplo.txt fila.txt && ./renderiza.sh 4
-python3 revisa.py final/manta_h      # cuadros dañados, tirones, parpadeo
-./empaqueta.sh manta_h               # y así con cada una, quedan en peli/
+node herramientas/carteles.mjs       # las fotos fijas
+npm run generar
+node herramientas/tarjetas.cjs       # las imágenes al compartir, con el sitio en el 8080
 ```
+
+El wordmark (`logo.py`) está trazado sobre la foto del relieve. La firma del pants (`firma.json`) sale de Pinyon Script, una letra de licencia libre muy parecida a la bordada: si aparece el vector original, se cambia en ese archivo.
 
 ## Base de datos
 
@@ -63,11 +66,25 @@ La llave que aparece en `fuente/comun/base.js` es la publicable de Supabase, est
 
 ## Pruebas
 
-Con el sitio en el 8080 y una API local en el 8090 (`pruebas/api.mjs`):
+El ajuste de nitidez se prueba solo, con siete teléfonos simulados:
 
 ```bash
-node pruebas/tienda.cjs carpeta      # compra completa, sin red, sin WebGL, teclado, regalos
+node pruebas/ritmo.mjs
+```
+
+Las demás, y las fotos fijas, abren un navegador: `npm install --no-save playwright && npx playwright install chromium`. Con el sitio en el 8080:
+
+```bash
+node pruebas/condiciones.cjs         # intro y ropa con mal internet, ahorro de datos, sin WebGL
+```
+
+Y con un Postgres y la API local (`pruebas/base-local.sh` y `pruebas/api.mjs` dicen cómo), para no tocar nunca la base real:
+
+```bash
+node pruebas/sql.mjs                 # permisos y reglas de la base
+node pruebas/tienda.cjs carpeta      # compra, avisos, apertura, sin red, teclado, enlaces
 node pruebas/crm.cjs carpeta         # el equipo de punta a punta
+node pruebas/microfono.cjs           # soplarle al fit
 node pruebas/pulido.cjs              # contraste, letra tapada, alineación, tamaños, saltos y peso
 ```
 
