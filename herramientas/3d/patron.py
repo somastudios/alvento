@@ -67,8 +67,8 @@ def hoodie(h=1.2, W=32.5, L=63.3):
     ls=largo(sisa); w=28.; 
     for _ in range(30):
         copa=curva([(w,50.5),(w*.72,52.6),(w*.36,55.2),(0,56.2)]); w*=ls*1.01/largo(copa)
-    cos=curva([(19.,0),(24.,20),(w,50.5)]); nc=n(cos); npu=n([(-17,0),(17,0)])
-    def manga(nom): return Pieza(nom,[('puno',[(-19.,0),(19.,0)],npu),('atras',cos,nc),('copaE',copa,ns),('copaF',esp(copa)[::-1],ns),('frente',esp(cos)[::-1],nc)],h)
+    cos=curva([(15.6,0),(22.4,20),(w,50.5)]); nc=n(cos); npu=n([(-17,0),(17,0)])
+    def manga(nom): return Pieza(nom,[('puno',[(-15.6,0),(15.6,0)],npu),('atras',cos,nc),('copaE',copa,ns),('copaF',esp(copa)[::-1],ns),('frente',esp(cos)[::-1],nc)],h)
     MI,MD=manga('mangaI'),manga('mangaD')
     hp=7.; np_=max(3,int(round(hp/h)))
     def puno(nom,m,a): return Pieza(nom,[('libre',[(-m,0),(m,0)],a),('b',[(m,0),(m,hp)],np_),('union',[(m,hp),(-m,hp)],a),('a',[(-m,hp),(-m,0)],np_)],h)
@@ -78,7 +78,7 @@ def hoodie(h=1.2, W=32.5, L=63.3):
     base=curva([(0,0),(lE*.55,-1.3),(lE,-1.7),(lE+lF*.5,-2.2),(lE+lF,-4.2),(lE+lF+tr,-5.4)],60); esc=(lE+lF+tr)/largo(base)
     base=base*[esc,1]; s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(base,axis=0),axis=1))]
     i1=np.abs(s-lE).argmin(); i2=np.abs(s-lE-lF).argmin(); x1,y1=base[-1]
-    cara=curva([(x1,y1),(x1+2.,8),(x1+1.6,21),(x1-1.2,33.5)]); cola=curva([(x1-1.2,33.5),(19,37.8),(7,37.),(-2.8,30.),(-5.4,18),(-3.,6),(0,0)])
+    cara=curva([(x1,y1),(x1+2.,8),(x1+1.6,21),(x1-.4,33.8)]); cola=curva([(x1-.4,33.8),(x1-6.6,34.3),(17.5,35.9),(7,35.6),(-2.4,29.6),(-5.2,18),(-3.,6),(0,0)])
     ncar,ncol=n(cara),n(cola)
     def capa(nom): return Pieza(nom,[('nuca',base[:i1+1],nce),('frente',base[i1:i2+1],ncf),('traslape',base[i2:],ntr),('cara',cara,ncar),('cola',cola,ncol)],h)
     CI,CD=capa('capuchaI'),capa('capuchaD')
@@ -149,5 +149,5 @@ if __name__=='__main__':
         q=q*[1,-1]+[x,y+hh]; 
         for t in p.tri: cv2.polylines(im,[np.round(q[t]*8).astype(int)],True,(150,150,150),1,cv2.LINE_AA,3)
         cv2.putText(im,p.nombre,(int(x),int(y+hh/2)),0,.6,(0,0,200),2); x+=int(w)+14; alto=max(alto,int(hh))
-    cv2.imwrite('../tiros/patron.png',im)
+    cv2.imwrite('muestra/patron.png',im)
     q=g.uv[g.tri]; e=np.linalg.norm(q-np.roll(q,1,1),axis=2); print('lados cm',e.min().round(2),np.median(e).round(2),e.max().round(2))

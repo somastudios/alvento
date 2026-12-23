@@ -105,7 +105,7 @@ class Ropa:
             ub=lugar(pie,uv); o=objeto(nom+tinta,np.zeros((len(uv),3)),T,{'cm':uv[T]},[mat]); s.extra.append((o,ub,h.copy(),h)); s.obs[nom]=len(s.extra)-1
         if hilos: P,H,T,K=D.arma_hilos(g); pon('hilo',K,P,H,T,liso('hilo_'+tinta,t['hilo'],.55,.35,.3,t['brillo']))
         if clave=='pants':
-            cl=(.40,.40,.41) if tinta=='negro' else (.72,.72,.71)
+            cl=(.165,.168,.176) if tinta=='negro' else (.72,.72,.71)
             P,H,T,K=D.arma_contornos(g); pon('contorno',K,P,H,T,liso('contorno_'+tinta,cl,.6,.3,.3,(1,1,1),.05,5.))
             mt=liso('metal_'+tinta,(.30,.30,.32) if tinta=='negro' else (.55,.55,.56),.30,.5,metal=1.); mc=liso('cordon_'+tinta,(.16,.165,.175) if tinta=='negro' else (.42,.42,.42),.7,.3,.4,(1,1,1),.05,5.,(1.,2.2,1.)); aro,hueco=D.ojales(); pon('ojal','cinturaF',*aro,mt); pon('hueco','cinturaF',*hueco,liso('hueco',(.002,.002,.002),.9,.1))
             for K,U,h in D.ruta_cordon(g):   # el cordón y su punta de metal comparten la misma curva
@@ -139,6 +139,7 @@ def estudio(fuerza=1.,sombra=False,suelo=52.,tipo='lado'):
     """Luz de producto: ventana grande y rasante a la izquierda, contraluz fuerte y poco relleno, para que se lean los pliegues."""
     k=1e4*fuerza
     if tipo=='lado': L=[luz((-300,-120,240),(0,0,112),150,330*k,(1,.965,.92),260,'principal'),luz((260,150,210),(0,0,120),60,190*k,(.92,.96,1),260,'contra'),luz((-120,260,260),(0,0,130),120,120*k,(1,.97,.93),80,'pelo'),luz((120,-420,70),(0,0,105),300,26*k,(1,.95,.9),200,'relleno')]
+    elif tipo=='suave': L=[luz((-330,-230,270),(0,0,112),230,330*k,(1,.985,.965),260,'principal'),luz((330,-260,150),(0,0,112),260,26*k,(.95,.97,1),260,'relleno'),luz((230,250,250),(0,0,125),130,130*k,(.95,.97,1),220,'contra'),luz((-150,240,280),(0,0,130),160,90*k,(1,.98,.95),140,'pelo')]
     elif tipo=='noche': L=[luz((-330,-70,235),(0,0,112),110,430*k,(1,.985,.965),240,'principal'),luz((270,170,205),(0,0,120),50,300*k,(.86,.93,1),280,'contra'),luz((-150,270,250),(0,0,130),110,150*k,(1,.97,.93),80,'pelo'),luz((140,-420,60),(0,0,105),300,9*k,(.95,.97,1),200,'relleno')]
     elif tipo=='bandera': L=[luz((-190,-85,165),(95,0,36),46,390*k,(1,.972,.94),200,'principal'),luz((330,120,140),(100,0,40),60,120*k,(.94,.97,1),220,'contra'),luz((90,-460,40),(75,0,37),320,15*k,(1,.98,.96),260,'relleno')]
     elif tipo=='alto': L=[luz((-90,-120,400),(0,0,112),200,360*k,(1,.965,.92),200,'principal'),luz((280,120,170),(0,0,120),60,170*k,(.92,.96,1),260,'contra'),luz((-280,120,170),(0,0,120),60,170*k,(1,.97,.93),260,'contra2'),luz((0,-420,60),(0,0,105),300,30*k,(1,.95,.9),200,'relleno')]

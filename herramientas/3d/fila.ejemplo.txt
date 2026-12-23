@@ -1,17 +1,5 @@
 manta_h 0/1 1 12
 manta_v 0/1 1 12
-bandera 0/1 .8 14
-cosido_gris 0/1 1 13
-espalda_gris 0/1 1 13
-giro_hoodie_negro 0/1 1.1 12
-giro_pants_negro 0/1 1.1 12
-giro_hoodie_gris 0/1 1.1 12
-giro_pants_gris 0/1 1.1 12
-foto_hoodie_negro 0/1 2.5 16
-foto_pants_negro 0/1 2.5 16
-foto_hoodie_gris 0/1 2.5 16
-foto_pants_gris 0/1 2.5 16
-tendedero_negro 0/1 .9 12
 camina_negro 0/1 1 16
 camina_gris 0/1 .96 16
 fin

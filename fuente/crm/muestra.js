@@ -5,7 +5,7 @@ const falla = c => { throw Object.assign(new Error(c), { clave: c }); };
 export function crea() {
   let n = 100; const id = () => ++n, P = [['hoodie-negro', 'hoodie', 'Negro', 100000], ['hoodie-gris', 'hoodie', 'Gris jaspe', 100000], ['pants-negro', 'pants', 'Negro', 80000], ['pants-gris', 'pants', 'Gris jaspe', null]];
   const m = {
-    drops: [{ id: 1, name: 'Drop 001', status: 'abierto', opens_at: null, note: '' }],
+    drops: [{ id: 1, name: 'Drop 001', status: 'proximo', opens_at: null, note: '' }],
     products: P.map(([i, category, color, price_cents], k) => ({ id: i, drop_id: 1, category, name: `${category === 'hoodie' ? 'Hoodie' : 'Pants'} Estructura 01`, color, status: 'publicada', price_cents, sort: k * 10 })),
     product_costs: [{ product_id: 'hoodie-negro', cost_cents: 45000 }, { product_id: 'hoodie-gris', cost_cents: 45000 }, { product_id: 'pants-negro', cost_cents: 36000 }],
     variants: P.flatMap(([p], i) => ['S', 'M', 'L', 'XL'].map((size, j) => ({ id: i * 4 + j + 1, product_id: p, size, stock: i === 3 ? null : [[4, 9, 2, 6], [5, 0, 7, 3], [8, 6, 1, 4]][i][j] }))),
@@ -13,7 +13,7 @@ export function crea() {
     promo_codes: [{ code: 'VIENTO15', kind: 'porcentaje', value: 15, active: false, starts_at: null, ends_at: null, max_uses: null, per_phone: 1, min_cents: 0, category: null, needs_email: true }, { code: 'EJEMPLO', kind: 'fijo', value: 10000, active: true, starts_at: null, ends_at: null, max_uses: 20, per_phone: 1, min_cents: 0, category: null, needs_email: false }],
     subscribers: ['persona1@ejemplo.mx', 'persona2@ejemplo.mx'].map((email, i) => ({ email, created_at: min(300 * (i + 1)) })), rachas: [{ id: 1, code: 'ejemp22', name: 'Persona Uno', phone: '3300000001', blocked: false, created_at: min(6 * D) }, { id: 2, code: 'ejemp33', name: 'Persona Dos', phone: '3300000002', blocked: false, created_at: min(3 * D) }],
     racha_ribbons: [], racha_ledger: [], racha_visits: [], outfits: [{ id: 'noche-clara', name: 'Noche clara', message: 'Para salir sin pensarle.', top_id: 'hoodie-negro', bottom_id: 'pants-gris', published: true, created_at: min(D) }],
-    alerts: [{ id: 1, variant_id: 6, phone: '3300000003', sent_at: null, created_at: min(90) }, { id: 2, variant_id: 6, phone: '3300000004', sent_at: null, created_at: min(700) }, { id: 3, variant_id: null, phone: '3300000005', sent_at: null, created_at: min(2 * D) }],
+    alerts: [[6, 3, 90], [14, 3, 90], [6, 4, 700], [2, 4, 700], [null, 5, 2 * D], [2, 6, 40], [15, 6, 40], [2, 7, 260], [10, 7, 260], [3, 8, 1500], [2, 9, 3100], [14, 9, 3100], [1, 10, 3300]].map(([variant_id, k, m], i) => ({ id: i + 1, variant_id, phone: `33000000${String(k).padStart(2, '0')}`, sent_at: null, created_at: min(m) })),
     expenses: [{ id: 1, spent_on: masDias(dia(), -3), concept: 'Bolsas de empaque', category: 'empaque', amount_cents: 48000 }, { id: 2, spent_on: masDias(dia(), -1), concept: 'Anuncio de prueba', category: 'publicidad', amount_cents: 30000 }], team_members: [{ user_id: 'yo', name: 'Cuenta de ejemplo', created_at: min(9 * D) }], orders: []
   };
   const linea = (v, qty, precio) => { const va = m.variants.find(x => x.id === +v), p = m.products.find(x => x.id === va.product_id); return { id: id(), variant_id: va.id, product_id: p.id, name: p.name, color: p.color, category: p.category, size: va.size, qty, unit_cents: precio === undefined ? p.price_cents : precio, cost_cents: m.product_costs.find(x => x.product_id === p.id)?.cost_cents ?? null }; };

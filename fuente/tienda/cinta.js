@@ -3,7 +3,6 @@
 // brinca al repetir y dos cintas pueden ir exactamente en el mismo cuadro.
 // El color viene arriba y la máscara abajo; WebGL los junta.
 import { h } from '../comun/dom.js';
-import { mideRed } from './peli.js';
 
 /* ── El índice del MP4 ── */
 /** Lee dónde está cada cuadro. Devuelve null mientras falte bajar el índice. */
@@ -37,7 +36,7 @@ function rollo(url) {
       if (r.hay + value.length > r.b.length) { const c = new Uint8Array(Math.max(r.b.length * 2, r.hay + value.length)); c.set(r.b.subarray(0, r.hay)); r.b = c; }
       r.b.set(value, r.hay); r.hay += value.length; r.kbps = r.hay * 8 / Math.max(1, performance.now() - t0); r.ix ??= indice(r.b, r.hay); if (r.ix) avisa();
     }
-    if (!r.ix) throw new Error('cinta sin índice'); mideRed(r.hay, performance.now() - t0); r.completo = true; avisa(); return r;
+    if (!r.ix) throw new Error('cinta sin índice'); r.completo = true; avisa(); return r;
   })(); r.listo.catch(e => { r.falla = e; guardadas.delete(url); avisa(); }); return r;
 }
 /** Lo va bajando sin decodificarlo todavía. */

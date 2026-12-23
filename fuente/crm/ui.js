@@ -24,10 +24,8 @@ export const interruptor = (nombre, valor, guarda, ayuda) => h('label.interrupto
 export const pestanas = (ops, actual, f, nombre) => h('div.pestanas', { role: 'group', ariaLabel: nombre }, ops.map(([k, t, n]) => h('button', { type: 'button', ariaPressed: String(k === actual), onclick: () => f(k) }, t, n ? h('b', {}, String(n)) : null)));
 export const vacio = (texto, accion) => h('div.vacio', {}, h('p', {}, texto), accion);
 export const cifra = (nombre, valor, nota) => h('div.cifra', {}, h('span', {}, nombre), h('strong', {}, valor), nota && h('small', {}, nota));
-/* global __CAJAS__ */
-const CAJAS = __CAJAS__;
-/** Hoodie y pants encimados como en la tienda: cada foto ocupa su parte del mismo cuadro. */
-export const maniqui = (a, b) => h('div.maniqui', {}, h('div', {}, [b, a].map(id => { const c = CAJAS[id], e = mini(id, 'pieza'); if (c) e.style.cssText = `left:${c[0] * 100}%;top:${c[1] * 100}%;width:${(c[2] - c[0]) * 100}%;height:${(c[3] - c[1]) * 100}%`; return e; })));
+/** Hoodie y pants juntos, la misma imagen que en la tienda. */
+export const maniqui = (a, b) => h('img.maniqui', { src: `../peli/fit-${a.replace('hoodie-', '')}-${b.replace('pants-', '')}.webp`, alt: '', loading: 'lazy' });
 export const mini = (id, clase = 'mini') => h(`img.${clase}`, { src: `../peli/giro-${id}.webp`, alt: '', loading: 'lazy', onerror: e => { e.target.style.visibility = 'hidden'; } });
 export const dinero = c => c === null || c === undefined ? 'Por confirmar' : `${c < 0 ? '− ' : ''}${pesos(Math.abs(c))}`;
 export async function copia(t, dicho = 'Copiado.') { try { await navigator.clipboard.writeText(t); aviso(dicho); } catch { prompt('Copia este texto:', t); } }

@@ -5,22 +5,23 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 
 # ── Cuerpo invisible: cápsulas cónicas unidas suavemente ────────────────────
-def cuerpo(brazo=26., codo=12., piernas=5., brazoD=None, frenteI=4., frenteD=4., pasoI=0., pasoD=0., rodI=4., rodD=4., cabeza=0., aire=1., codoD=None, cadera=0., torso=0., lado=0., inclina=0., dx=0., dz=0., abajo=False, cruza=0.):
+def cuerpo(brazo=26., codo=12., piernas=5., brazoD=None, frenteI=4., frenteD=4., pasoI=0., pasoD=0., rodI=4., rodD=4., cabeza=0., aire=1., codoD=None, cadera=0., torso=0., lado=0., inclina=0., dx=0., dz=0., abajo=False, cruza=0., abierta=0., tope=0., plano=0., brazos=1.):
     """Forma de relleno. cabeza 0: horma baja de foto de producto. cabeza 1: persona con la capucha puesta.
     Ángulos en grados. brazo: apertura desde la vertical. frente: brazo hacia adelante. paso: muslo hacia adelante.
     abajo: solo cadera y piernas, a la medida de los pants."""
     R=math.radians; C=[]; q=aire
     def c(a,ra,b,rb,sy=1.): C.append([*a,ra,*b,rb,sy])
     if not abajo:
-        c((0,0,81+cadera),24.2*q,(0,0,93+cadera),21.4*q,2.); c((0,0,101),19.6*q,(0,-.6,124),20.8*q,1.76)
+        l=q*(1+.10*plano); c((0,0,81+cadera),24.2*q*(1+.01*plano),(0,0,93+cadera),21.4*l,2.+.7*plano); c((0,0,101),19.6*l,(0,-.6,124),20.8*l,1.76+.6*plano)
         c((0,.6,143.5),6.8,(17,0,137.),6.8); c((0,.6,143.5),6.8,(-17,0,137.),6.8)
         k=cabeza; m=lambda a,b: a*(1-k)+b*k
         c((0,1.2,143),7.4,(0,m(1.8,.4),150),m(8.2,7.2),1.18)
-        c((0,m(5.5,.4),m(151.,159.5)),m(9.4,9.6),(0,m(7.5,-.8),m(156.,166.)),m(10.2,10.2),m(1.,.88))
+        y=lambda a,b: a+(b-a)*abierta   # abierta: la cabeza se encoge hasta quedar en un cuello bajo
+        c((0,y(m(5.5,.4),6.5),y(m(151.,159.5),147.)),y(m(9.4,9.6),7.6),(0,y(m(7.5,-.8),9.),y(m(156.,166.),149.5)),y(10.2,7.4),y(m(1.,.88),1.25))
         for s,b_,f,cd in ((1,brazo,frenteI,codo),(-1,brazo if brazoD is None else brazoD,frenteD,codo if codoD is None else codoD)):
             S=np.array([18.*s,0,136.5]); d=np.array([s*math.sin(R(b_))*math.cos(R(f)),-math.sin(R(f)),-math.cos(R(b_))*math.cos(R(f))]); d/=np.linalg.norm(d)
             k_=S+d*30; bb=max(b_-cd*.5,0)-cruza; ff=f+cd; e=np.array([s*math.sin(R(bb))*math.cos(R(ff)),-math.sin(R(ff)),-math.cos(R(bb))*math.cos(R(ff))]); e/=np.linalg.norm(e); m_=k_+e*24
-            c(S,6.8*q,k_,6.3*q); c(k_,6.*q,m_,4.); c(m_,3.95,m_+e*7,3.7); c(m_+e*7,3.,m_+e*18,2.7)
+            f_=brazos; c(S,6.8*q*(.5+.5*f_),k_,6.3*q*f_); c(k_,6.*q*f_,m_,4.*(.4+.6*f_)); c(m_,3.95,m_+e*7,3.7); (c(m_+e*(7.4-tope),4.6,m_+e*(9.4-tope),5.4) if tope else c(m_+e*7,3.,m_+e*18,2.7))
         T0=len(C)
         for s,p in ((1,pasoI),(-1,pasoD)):   # los muslos empujan la pretina
             H=np.array([9.8*s,0,87.]); d=np.array([s*math.sin(R(piernas)),-math.sin(R(p)),-math.cos(R(p))]); d/=np.linalg.norm(d); c(H,10.6,H+d*26,9.6)
@@ -60,7 +61,7 @@ def dist(px,py,pz,C,K,lim):
 @njit(fastmath=True,cache=True)
 def aire(x,y,z,t,U,M):
     """Viento con ráfagas sin divergencia; M: modos [kx,ky,kz,ax,ay,az,w,fase]."""
-    u,v,w=U[0],U[1],U[2]
+    u,v,w=U[0]-U[3]*y,U[1]+U[3]*x,U[2]   # U[3]: aire que da vueltas, como cuando la prenda gira
     for i in range(M.shape[0]):
         c=math.cos(M[i,0]*x+M[i,1]*y+M[i,2]*z-M[i,6]*t+M[i,7]); u+=M[i,3]*c; v+=M[i,4]*c; w+=M[i,5]*c
     return u,v,w
@@ -132,7 +133,7 @@ def consigo(x,xp,w,gr,ip,ix,dm,ini,sig,mu):
                         j=sig[j]
 
 @njit(fastmath=True,cache=True)
-def avanza(x,v,w,T,E,L,AE,B,AB,th0,S,LS,AS,cap,sep,gr,ip,ix,C0,C1,U0,U1,M,t,dt,ns,grav,rho,dm,dcu,roce,amort,comp,pres,vmax,tomado,xt0,xt1):
+def avanza(x,v,w,T,E,L,AE,B,AB,th0,S,LS,AS,cap,sep,gr,ip,ix,C0,C1,U0,U1,M,t,dt,ns,grav,rho,dm,dcu,roce,amort,comp,pres,vmax,tomado,xt0,xt1,fza):
     n=x.shape[0]; xp=np.empty_like(x); f=np.empty_like(x); ini=np.empty(1<<15,np.int64); sig=np.empty(n,np.int64); dt2=dt*dt; nor=np.zeros_like(x); C=C0.copy(); Ca=C0.copy(); U=U0.copy()
     for s in range(ns):
         a=(s+1)/ns; Ca[:]=C; C[:]=C0*(1-a)+C1*a; U[:]=U0*(1-a)+U1*a
@@ -170,7 +171,7 @@ def avanza(x,v,w,T,E,L,AE,B,AB,th0,S,LS,AS,cap,sep,gr,ip,ix,C0,C1,U0,U1,M,t,dt,n
                     x[i,0]-=r*dx; x[i,1]-=r*dy; x[i,2]-=r*dz
         for k in range(tomado.shape[0]):
             i=tomado[k]
-            for c in range(3): x[i,c]=xt0[k,c]*(1-a)+xt1[k,c]*a
+            for c in range(3): x[i,c]+=(xt0[k,c]*(1-a)+xt1[k,c]*a-x[i,c])*fza[k]
         z=math.exp(-amort*dt)
         for i in range(n):
             m=0.
@@ -228,8 +229,9 @@ class Tela:
             kd=cKDTree(g.uv[fr]); ex=[(q,gr[fr[j]]) for q,p in xy.items() for j in kd.query_ball_point(p,dm*3)]; ex=np.array(ex); r=np.r_[r,ex[:,0],ex[:,1]]; c=np.r_[c,ex[:,1],ex[:,0]]
         k=np.unique(r.astype(np.int64)*N+c); r,c=k//N,k%N; s.ip=np.searchsorted(r,np.arange(N+1)).astype(np.int64); s.ix=c.astype(np.int64); s.dm=dm
     def pon(s,x): s.x=x.astype(float).copy(); s.v=np.zeros_like(s.x); s.t=0.
-    def cuadro(s,C0,C1=None,U0=(0,0,0),U1=None,M=None,ns=30,fps=24.,grav=981.,rho=.0012,dcu=.35,roce=.45,amort=.6,comp=6.,pres=0.,vmax=900.,choca=True,sep=.45,tomado=None,xt0=None,xt1=None):
+    def cuadro(s,C0,C1=None,U0=(0,0,0),U1=None,M=None,ns=30,fps=24.,grav=981.,rho=.0012,dcu=.35,roce=.45,amort=.6,comp=6.,pres=0.,vmax=900.,choca=True,sep=.45,tomado=None,xt0=None,xt1=None,fza=1.):
         C1=C0 if C1 is None else C1; U1=U0 if U1 is None else U1; M=np.zeros((0,8)) if M is None else M; z=np.zeros((0,3)); tomado=np.zeros(0,np.int64) if tomado is None else tomado
-        s.t=avanza(s.x,s.v,s.w,s.g.tri.astype(np.int64),s.E.astype(np.int64),s.L,s.AE,s.B.astype(np.int64),s.AB,s.th0,s.S.astype(np.int64),s.LS,s.AS,s.cap,sep,s.gr,s.ip,s.ix,C0,C1,np.array(U0,float),np.array(U1,float),M,s.t,1/fps/ns,ns,grav,rho,s.dm if choca else 0.,dcu,s.fr*roce,amort,comp,pres,vmax,tomado,z if xt0 is None else xt0,z if xt1 is None else xt1)
+        U0,U1=[np.r_[np.array(q,float),np.zeros(4-len(q))] for q in (U0,U1)]
+        s.t=avanza(s.x,s.v,s.w,s.g.tri.astype(np.int64),s.E.astype(np.int64),s.L,s.AE,s.B.astype(np.int64),s.AB,s.th0,s.S.astype(np.int64),s.LS,s.AS,s.cap,sep,s.gr,s.ip,s.ix,C0,C1,U0,U1,M,s.t,1/fps/ns,ns,grav,rho,s.dm if choca else 0.,dcu,s.fr*roce,amort,comp,pres,vmax,tomado,z if xt0 is None else np.asarray(xt0,float),z if xt1 is None else np.asarray(xt1,float),np.broadcast_to(np.asarray(fza,float),(len(tomado),)).copy())
     def soldado(s,x=None):
         x=s.x if x is None else x; N=s.gr.max()+1; y=np.zeros((N,3)); np.add.at(y,s.gr,x*s.m[:,None]); m=np.zeros(N); np.add.at(m,s.gr,s.m); return y/m[:,None]

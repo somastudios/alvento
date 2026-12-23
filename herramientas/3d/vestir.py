@@ -40,7 +40,7 @@ def orienta(g,x):
 def materiales(g):
     n=g.nombres; doble=np.array([q.startswith(('puno','pretina','capucha','cintura')) for q in n]); rib=np.array([q.startswith(('puno','pretina','cintura')) for q in n])
     return dict(densidad=np.where(doble,.075,.04),flexion=np.where(rib,900.,np.where(doble,2200.,560.)),estira=np.where(rib,3e-5,1.5e-6))
-def viste(g,x0,mat,final,cuadros=120,ns=30,cose=18,baja=(26,70),brazo0=60.,verbose=True,guarda=False,amort_fin=2.2,comp=3.,dm=None,rep=30,C0k=None):
+def viste(g,x0,mat,final,cuadros=120,ns=30,cose=18,baja=(26,70),brazo0=60.,verbose=True,guarda=False,amort_fin=2.2,comp=3.,dm=None,rep=30,C0k=None,arma=None,pres=0.,aire=None):
     """Cose la prenda con los brazos abiertos y rectos, y después lleva el cuerpo a la pose final."""
     s=tela.Tela(g,**mat); s.vecinos(dm or g.h*.86); s.pon(x0); D0=np.linalg.norm(x0[s.S[:,0]]-x0[s.S[:,1]],axis=1); hist=[s.x.copy()]; t0=time.time()
     ini=dict(brazo=brazo0,brazoD=brazo0,codo=0.,codoD=0.,frenteI=0.,frenteD=0.,**(C0k or {})); final=dict(final); final.setdefault('brazoD',final.get('brazo',26.)); final.setdefault('codoD',final.get('codo',12.))
@@ -50,7 +50,8 @@ def viste(g,x0,mat,final,cuadros=120,ns=30,cose=18,baja=(26,70),brazo0=60.,verbo
         return tela.cuerpo(**r)
     for k in range(cuadros):
         s.LS=D0*max(0,1-(k+1)/cose)**1.3; gr=981*min(1,max(0,(k-cose+4)/14))
-        s.cuadro(C(k),C(k+1),ns=ns,grav=gr,amort=6 if k<cose+4 else (1.2 if k<cuadros-24 else amort_fin),choca=k>cose-8,vmax=500,comp=comp)
+        aj={} if arma is None or k<cose-2 else arma(k,s); u=min(1,max(0,(k-cose-6)/30))
+        s.cuadro(C(k),C(k+1),ns=ns,grav=gr,pres=pres*u,U0=(0,0,0) if aire is None else np.array(aire)*u,**aj,amort=6 if k<cose+4 else (1.2 if k<cuadros-24 else amort_fin),choca=k>cose-8,vmax=500,comp=comp)
         if guarda: hist.append(s.x.copy())
         if verbose and k%rep==rep-1: print(k+1,'t',round(time.time()-t0,1),'vel',np.linalg.norm(s.v,axis=1).mean().round(1),'costura',np.linalg.norm(s.x[s.S[:,0]]-s.x[s.S[:,1]],axis=1).max().round(2),'estira',(np.linalg.norm(s.x[s.E[:,0]]-s.x[s.E[:,1]],axis=1)/s.L).max().round(2),flush=True)
     return s,np.array(hist,np.float32)

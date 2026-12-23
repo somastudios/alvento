@@ -1,9 +1,9 @@
 // La bolsa y el pedido. Los totales de aquí son para enseñar; los buenos los da la base.
 import { $, $$, h, icono, pesos, guarda, tel10, uuid } from '../comun/dom.js';
 import { rpc, explica } from '../comun/base.js';
-import { prenda, precio, ajustes, whats, listo, alCambiarDatos } from './datos.js';
+import { prenda, precio, ajustes, drop, whats, listo, alCambiarDatos } from './datos.js';
 import { pantalla, aviso, ocupa, cuenta } from './ui.js';
-import { serie, lector, rutaGiro, fotoGiro, anima, calmado, VISTAS } from './peli.js';
+import { fotoGiro, vuela } from './visor.js';
 import { visita } from './enlace.js';
 let lineas = guarda.lee('bolsa', []).filter(l => prenda(l.id) && ['S', 'M', 'L', 'XL'].includes(l.talla) && l.n > 0), codigo = guarda.lee('codigo', null), abierta = null;
 const variante = l => prenda(l.id).tallas.find(t => t.talla === l.talla);
@@ -12,20 +12,10 @@ function cambia() { guarda.pon('bolsa', lineas); guarda.pon('pedido', null); pin
 function pintaCuenta() { for (const e of $$('[data-cuenta-bolsa]')) { e.textContent = total(); e.hidden = !total(); } }
 export function agrega(id, talla, n = 1, { origen, angulo, calla } = {}) {
   const p = prenda(id), v = p.tallas.find(t => t.talla === talla);
-  if (!p.abierta) { aviso('Este drop está cerrado, por ahora no se puede pedir.'); return false; }
+  if (!p.abierta) { aviso(p.estado === 'proximo' ? `El ${drop().nombre} todavía no abre, puedes pedir que te avisen.` : 'Este drop ya cerró, por ahora no se puede pedir.'); return false; }
   if (!v || v.hay === false) { aviso(`Esa talla se agotó en ${p.corto.toLowerCase()} ${p.color.toLowerCase()}.`); return false; }
   const l = lineas.find(x => x.id === id && x.talla === talla); if (l) l.n = Math.min(10, l.n + n); else lineas.push({ id, talla, n });
-  cambia(); dispatchEvent(new Event('alv:bolsa')); if (origen) vuela(id, origen, angulo); if (!calla) aviso(`${p.corto} ${p.color.toLowerCase()} ${talla}, en tu bolsa.`, ['Ver bolsa', abreBolsa]); return true;
-}
-/** La prenda da dos vueltas en el aire y cae en la bolsa. */
-function vuela(id, origen, angulo = -4) {
-  const boton = $('[data-abre="bolsa"]'), meta = boton?.getBoundingClientRect(), de = origen.getBoundingClientRect(); if (!meta || calmado.matches) return; const baja = boton.closest('.barra').getBoundingClientRect().top; // la barra puede venir apenas bajando
-  const s = [false, true].map(chico => serie(rutaGiro(id, chico))).find(x => x.hay), l = s ? lector(s, { gira: true, guarda: 12 }) : null, c = h('div.vuela', {}, l ? l.lienzo : h('img', { src: fotoGiro(id), alt: '' })), lado = Math.min(260, de.width * .8, de.height); c.style.cssText = `width:${lado}px;height:${lado}px;left:${de.left + (de.width - lado) / 2}px;top:${de.top + (de.height - lado) / 2}px`; document.body.append(c);
-  const dx = meta.left + meta.width / 2 - (de.left + de.width / 2), dy = meta.top - baja + meta.height / 2 - (de.top + de.height / 2); let t = 0;
-  const fuera = anima(dt => {
-    t += dt / .86; const k = Math.min(1, t), e = k * k * (3 - 2 * k), sube = Math.sin(Math.PI * Math.min(1, k * 1.15)) * Math.min(150, Math.abs(dy) * .25 + 50); l?.ve(angulo + e * VISTAS * 2); c.style.transform = `translate3d(${dx * e * e}px,${dy * e - sube * (1 - k)}px,0) scale(${1 - .9 * e ** 1.6})`; c.style.opacity = k > .93 ? (1 - k) / .07 : 1;
-    if (k >= 1) { fuera(); l?.quita(); c.remove(); boton.classList.add('llega'); setTimeout(() => boton.classList.remove('llega'), 420); }
-  });
+  cambia(); dispatchEvent(new Event('alv:bolsa')); if (origen) vuela(id, origen, $('[data-abre="bolsa"]'), angulo); if (!calla) aviso(`${p.corto} ${p.color.toLowerCase()} ${talla}, en tu bolsa.`, ['Ver bolsa', abreBolsa]); return true;
 }
 function ticket(r, datos) {
   const L = r ? r.lineas.map(l => `• ${l.cantidad} ${l.nombre} ${l.color.toLowerCase()}, talla ${l.talla}${l.precio === null ? '' : ` · ${pesos(l.precio * l.cantidad)}`}`)

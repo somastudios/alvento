@@ -13,7 +13,7 @@ export async function pideBase(ruta, { metodo = 'POST', cuerpo, token, cabeceras
 export const rpc = (fn, args = {}, o = {}) => pideBase(`/rest/v1/rpc/${fn}`, { cuerpo: args, ...o });
 const AVISOS = {
   sin_red: 'No hay conexión, revisa tu internet e inténtalo de nuevo.', carrito_vacio: 'Tu bolsa está vacía.', carrito_invalido: 'Algo de tu bolsa ya no cuadra, vuelve a agregar tus prendas.', prenda_no_disponible: 'Una prenda de tu bolsa ya no está publicada.',
-  drop_cerrado: 'Este drop está cerrado, por ahora no se puede pedir.', falta_nombre: 'Escribe tu nombre para el pedido.', telefono_invalido: 'Escribe tu WhatsApp a 10 dígitos.', correo_invalido: 'Ese correo no parece completo, revísalo.',
+  drop_cerrado: 'El drop no está abierto, por ahora no se puede pedir.', falta_nombre: 'Escribe tu nombre para el pedido.', telefono_invalido: 'Escribe tu WhatsApp a 10 dígitos.', correo_invalido: 'Ese correo no parece completo, revísalo.',
   demasiados_pedidos: 'Ya hiciste varios pedidos en la última hora, mejor escríbenos por WhatsApp.', codigo_no_existe: 'Ese código no existe o no está activo.', codigo_vencido: 'Ese código ya venció.', codigo_agotado: 'Ese código ya se usó por completo.', codigo_usado: 'Ya usaste ese código con este WhatsApp.',
   codigo_minimo: 'Tu bolsa no llega al mínimo de ese código.', codigo_no_aplica: 'Ese código no aplica en estas prendas.', racha_existe: 'Ese WhatsApp ya tiene un enlace. Si cambiaste de teléfono, escríbenos y te lo regresamos.'
 };

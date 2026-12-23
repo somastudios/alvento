@@ -43,11 +43,14 @@ export function cuenta(el, valor, formato) {
 /* ── Imágenes para compartir (1080 × 1920) ── */
 import { MARCA } from '../comun/marca.js';
 export const ARENA = ['#dccfbf', '#c9b9a7', '#b09b84'];
-export async function lamina(pinta, nombre) {
-  await document.fonts.load('700 40px Archivo'); const c = h('canvas', { width: 1080, height: 1920 }), x = c.getContext('2d'); fondo(x); await pinta(x); firma(x);
+export async function lamina(pinta, nombre, conFirma = true) {
+  await document.fonts.load('700 40px Archivo'); const c = h('canvas', { width: 1080, height: 1920 }), x = c.getContext('2d'); fondo(x); await pinta(x); if (conFirma) firma(x);
   const b = await new Promise(r => c.toBlob(r, 'image/png')); return new File([b], nombre, { type: 'image/png' });
 }
 export function fondo(x) { const g = x.createRadialGradient(540, 820, 80, 540, 960, 1150); ARENA.forEach((k, i) => g.addColorStop([0, .55, 1][i], k)); x.fillStyle = g; x.fillRect(0, 0, 1080, 1920); }
 export function firma(x, tinta = '#121316') { x.save(); x.fillStyle = tinta; x.translate(540 - 130, 1660); x.scale(.26, .26); x.fill(new Path2D(MARCA.d)); x.restore(); }
+/** La marca enorme detrás de la ropa, apenas más oscura que la arena. */
+export function fondoMarca(x) { x.save(); x.fillStyle = '#b7a48e'; const k = 1180 / MARCA.w; x.translate(-50, 700); x.scale(k, k); x.fill(new Path2D(MARCA.d)); x.restore(); }
+export const renglon = (x, t, y, tam, peso = 500) => letrero(x, t, y, tam, peso);
 /** Escribe centrado y achica la letra hasta que quepa. */
 export function letrero(x, t, y, tam, peso = 700) { let k = tam; x.fillStyle = '#121316'; x.textAlign = 'center'; do { x.font = `${peso} ${k}px Archivo`; k -= 4; } while (x.measureText(t).width > 940 && k > 20); x.fillText(t, 540, y); }

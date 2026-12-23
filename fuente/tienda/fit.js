@@ -1,19 +1,16 @@
-// Arma tu fit: dos películas con la misma cámara, una encima de la otra. Al cambiar
-// una prenda todo da la vuelta y regresa con la otra puesta. También la lista y los regalos.
+// Arma tu fit: el hoodie y el pants juntos, vivos, con sus colores. También la lista y lo que mandas.
 import { $, $$, h, icono, guarda, nombreLimpio } from '../comun/dom.js';
 import { rpc } from '../comun/base.js';
-import { PRENDAS, prenda, hoodies, pantses, precio, FOTO_FIT, miTalla, ponTalla, alCambiarDatos } from './datos.js';
-import { serie, lector, mando, reposo, rutaGiro, fotoGiro, anima, vigila, calmado, lento, VISTAS, FRENTE } from './peli.js';
-import { pantalla, aviso, comparte } from './ui.js';
+import { prenda, hoodies, pantses, precio, drop, miTalla, ponTalla, alCambiarDatos } from './datos.js';
+import { acota, calmado } from './peli.js';
+import { visor, acompana, puede3d, fotoGiro, fotoFit, MARCO, FRENTE } from './visor.js';
+import { soplo, beaufort } from './soplo.js';
+import { pantalla, aviso, comparte, ocupa, lamina, fondoMarca, renglon } from './ui.js';
+import { avisame, enLista } from './avisos.js';
+import { TALLAS, minus, tonos, tallas, repinta } from './piezas.js';
 import { manta } from './intro.js';
 import { agrega } from './bolsa.js';
-const RAIZ = document.documentElement.dataset.raiz, sitio = () => new URL(RAIZ, location.href).href;
-const TALLAS = ['S', 'M', 'L', 'XL'];
-/* global __CAJAS__ */
-/** Qué parte del cuadro ocupa cada prenda: lo escribe el generador al leer las películas. */
-export const CAJAS = __CAJAS__;
-export function acomoda(el, id) { const c = CAJAS[id]; if (c) el.style.cssText += `;left:${c[0] * 100}%;top:${c[1] * 100}%;width:${(c[2] - c[0]) * 100}%;height:${(c[3] - c[1]) * 100}%`; return el; }
-export const fotoDe = (n, alt = '', sizes = '100vw') => h('picture', {}, h('source', { type: 'image/avif', srcset: `${RAIZ}img/fotos/${n}-768.avif 768w`, sizes }), h('img', { src: `${RAIZ}img/fotos/${n}-768.webp`, alt, loading: 'lazy', decoding: 'async' }));
+const RAIZ = document.documentElement.dataset.raiz, VUELTA = Math.PI * 2, sitio = () => new URL(RAIZ, location.href).href;
 
 /* ── Mandar ── */
 export function manda({ ruta, titulo, texto }) {
@@ -32,15 +29,15 @@ export const leeLista = s => [...new Map(String(s || '').split(',').slice(0, 12)
 export function abreLista(ajena = null) {
   const c = h('div.lista'), items = () => ajena || lista;
   const fila = x => {
-    const p = prenda(x.id), tallas = p.tallas.map(t => h('button', { type: 'button', ariaPressed: String(x.talla === t.talla), className: t.hay === false ? 'agotada' : '', disabled: t.hay === false, onclick: () => { x.talla = x.talla === t.talla ? null : t.talla; if (!ajena) guardaLista(); pinta(); } }, t.talla));
-    return h('li', {}, h('a.mini', { href: `${RAIZ}tienda/${x.id}/` }, h('img', { src: fotoGiro(x.id), alt: '' })), h('div', {}, h('strong', {}, `${p.corto} ${p.color.toLowerCase()}`), h('span.precio', {}, precio(p)), h('div.tallas.chicas', { role: 'group', ariaLabel: `Talla de ${p.nombre} ${p.color}` }, tallas)),
-      h('div.acciones', {}, h('button.redondo', { type: 'button', ariaLabel: `Agregar ${p.nombre} ${p.color} a la bolsa`, onclick: () => x.talla ? agrega(x.id, x.talla) : aviso('Elige primero la talla.') }, icono('bolsa', 20)), !ajena && h('button.redondo', { type: 'button', ariaLabel: `Quitar ${p.nombre} ${p.color} de la lista`, onclick: () => { tocaCorazon(x.id); pinta(); } }, icono('cerrar', 18))));
+    const p = prenda(x.id), abre = p.estado === 'proximo';
+    return h('li', {}, h('a.mini', { href: `${RAIZ}tienda/${x.id}/` }, h('img', { src: fotoGiro(x.id), alt: '' })), h('div', {}, h('strong', {}, `${p.corto} ${p.color.toLowerCase()}`), h('span.precio', {}, precio(p)), Object.assign(tallas(p, { elegida: x.talla, alElegir: t => { x.talla = x.talla === t ? null : t; if (!ajena) guardaLista(); pinta(); } }), { className: 'tallas chicas' })),
+      h('div.acciones', {}, abre ? h('button.redondo', { type: 'button', ariaLabel: `Avísame cuando abra, ${minus(p)}`, onclick: () => avisame({ ids: [x.id], talla: x.talla }) }, icono('campana', 20)) : p.abierta && h('button.redondo', { type: 'button', ariaLabel: `Agregar ${minus(p)} a la bolsa`, onclick: () => x.talla ? agrega(x.id, x.talla) : aviso('Elige primero la talla.') }, icono('bolsa', 20)), !ajena && h('button.redondo', { type: 'button', ariaLabel: `Quitar ${minus(p)} de la lista`, onclick: () => { tocaCorazon(x.id); pinta(); } }, icono('cerrar', 18))));
   };
   const pinta = () => {
     const it = items(); if (!it.length && (ajena || !fits.length)) { c.replaceChildren(h('div.vacio', {}, h('p', {}, 'Todavía no guardas nada, toca el corazón en la prenda que quieras.'))); return; }
-    const guardados = !ajena && fits.length ? h('div', {}, h('h3', {}, 'Fits guardados'), h('ul.fits-guardados', {}, fits.map(f => h('li', {}, h('a', { href: `${RAIZ}fit/${rutaFit(f.a, f.b)}/` }, h('span.mini-fit', {}, acomoda(h('img', { src: fotoGiro(f.b), alt: '' }), f.b), acomoda(h('img', { src: fotoGiro(f.a), alt: '' }), f.a)), h('span', {}, f.nombre || `${prenda(f.a).color} con ${prenda(f.b).color.toLowerCase()}`)), h('button.redondo', { type: 'button', ariaLabel: 'Quitar fit', onclick: () => { fits = fits.filter(x => x !== f); guardaLista(); pinta(); } }, icono('cerrar', 18)))))) : null;
+    const guardados = !ajena && fits.length ? h('div', {}, h('h3', {}, 'Fits guardados'), h('ul.fits-guardados', {}, fits.map(f => h('li', {}, h('a', { href: `${RAIZ}fit/${rutaFit(f.a, f.b)}/` }, h('span.mini-fit', {}, h('img', { src: fotoFit(f.a, f.b), alt: '' })), h('span', {}, f.nombre || `${prenda(f.a).color} con ${prenda(f.b).color.toLowerCase()}`)), h('button.redondo', { type: 'button', ariaLabel: 'Quitar fit', onclick: () => { fits = fits.filter(x => x !== f); guardaLista(); pinta(); } }, icono('cerrar', 18)))))) : null;
     const boton = ajena ? h('button.boton.lleno', { type: 'button', onclick: () => { for (const x of ajena) if (!lista.some(y => y.id === x.id)) lista.push(x); guardaLista(); aviso('Se guardó en tu lista.'); } }, 'Guardar en mi lista') : lista.length ? h('button.boton.lleno', { type: 'button', onclick: () => manda({ ruta: `?lista=${codLista(lista)}`, titulo: 'Manda tu lista', texto: 'Esta es mi lista de Alvento.' }) }, icono('mandar', 18), 'Mandar mi lista') : null;
-    c.replaceChildren(...[it.length ? h('ul.bolsa-lista', {}, it.map(fila)) : null, guardados, boton].filter(Boolean));
+    repinta(c, it.length ? h('ul.bolsa-lista', {}, it.map(fila)) : null, guardados, boton);
   };
   pinta(); pantalla({ titulo: ajena ? 'La lista que te mandaron' : 'Tu lista', clase: 'lado', contenido: c });
 }
@@ -49,45 +46,49 @@ export function abreLista(ajena = null) {
 export const rutaFit = (a, b) => `${a.replace('hoodie-', '')}-${b.replace('pants-', '')}`;
 export function deRuta(r) { const m = /^(negro|gris)-(negro|gris)$/.exec(r || ''); return m ? [`hoodie-${m[1]}`, `pants-${m[2]}`] : null; }
 export function montaFit(sec, inicio) {
-  const foro = $('.fit-foro', sec), panel = $('.fit-panel', sec); let [a, b] = inicio || ['hoodie-negro', 'pants-gris'], titulo = null, seVe = false, quitaVuelta = null;
-  const capas = { a: null, b: null }, imgs = { a: h('img.pieza', { alt: '' }), b: h('img.pieza', { alt: '' }) }; foro.replaceChildren(imgs.b, imgs.a); imgs.a.style.zIndex = 2; imgs.b.style.zIndex = 1;
-  const alta = reposo(foro, (i, id) => { i.className = 'alta pieza'; i.style.zIndex = id === a ? 2 : 1; acomoda(i, id); }), posa = k => { if (capas.a?.l.lienzo.isConnected && capas.b?.l.lienzo.isConnected) alta.pon([b, a], k); };
-  const m = mando(foro, { alMover: k => { alta.quita(); for (const c of Object.values(capas)) c?.l.ve(k); }, alPosar: posa, alTocar: () => carga() });
-  const fija = (slot, id) => { imgs[slot].src = fotoGiro(id); acomoda(imgs[slot], id); };
-  function capa(slot, id) { // el giro de una prenda, listo para tomar su lugar
-    const s = serie(rutaGiro(id)), l = lector(s, { gira: true, guarda: 14 }); l.lienzo.className = 'peli pieza'; l.lienzo.style.zIndex = slot === 'a' ? 2 : 1; acomoda(l.lienzo, id); s.baja(); l.ve(m.angulo); return { id, l, s };
-  }
-  function pon(slot, c) { const vieja = capas[slot]; capas[slot] = c; c.l.ve(m.angulo); c.l.alPintar(() => { if (!c.l.lienzo.isConnected && capas[slot] === c) { foro.append(c.l.lienzo); imgs[slot].style.visibility = 'hidden'; vieja?.l.quita(); if (m.quieto && !quitaVuelta) m.posa(); } }); }
-  const carga = () => { for (const [slot, id] of [['a', a], ['b', b]]) if (capas[slot]?.id !== id) pon(slot, capa(slot, id)); };
-  /** Da una vuelta completa y a medio camino, de espaldas y a toda velocidad, cambia la prenda. */
-  function vuelta(cambios, dir) {
-    for (const [slot, id] of cambios) fija(slot, id); if (calmado.matches || !seVe) { for (const c of ['a', 'b']) if (capas[c]) { capas[c].l.quita(); capas[c] = null; imgs[c].style.visibility = ''; } if (seVe) carga(); return; }
-    const nuevas = cambios.map(([slot, id]) => [slot, capa(slot, id)]); let t = 0, hecho = false; quitaVuelta?.(); const de = m.angulo, a1 = FRENTE + Math.round((de - FRENTE) / (VISTAS / 8)) * (VISTAS / 8) + dir * VISTAS, DUR = .9;
-    const fuera = anima(dt => {
-      if (!nuevas.every(([, c]) => c.s.hay || c.s.falla) && t < .3) { t = Math.min(t + dt * .2, .29); return; } t += dt; const k = Math.min(1, t / DUR), e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2; m.ve(de + (a1 - de) * e, true);
-      if (k >= .46 && !hecho) { hecho = true; for (const [slot, c] of nuevas) pon(slot, c); } if (k >= 1) { fuera(); quitaVuelta = null; m.posa(); }
-    }); quitaVuelta = () => { fuera(); if (!hecho) for (const [slot, c] of nuevas) pon(slot, c); quitaVuelta = null; };
-  }
-  const pone = (na, nb, dir = 1) => { const c = []; if (na !== a) c.push(['a', na]); if (nb !== b) c.push(['b', nb]); if (!c.length) return; a = na; b = nb; titulo = null; vuelta(c, dir); pinta(); };
-  const pasa = (slot, d) => { const l = slot === 'a' ? hoodies() : pantses(), i = l.findIndex(p => p.id === (slot === 'a' ? a : b)), id = l[(i + d + l.length) % l.length].id; pone(slot === 'a' ? id : a, slot === 'b' ? id : b, d); };
+  const foro = $('.fit-foro', sec), panel = $('.fit-panel', sec), vuelta = $('.voltear', sec), otro = $('.otro', sec), viento = soplo(), suya = Boolean(document.body.dataset.fit); let [a, b] = inicio || ['hoodie-negro', 'pants-gris'], titulo = null, harto = 0, armado = true, soplaba = false;
+  const v = visor(foro, { ids: [a, b], marco: MARCO.fit, alPaso: dt => sopla(dt), alVoltear: l => { vuelta.lastChild.textContent = l === 'frente' ? 'Ver espalda' : 'Ver frente'; } });
+  const frase = () => `Hoodie ${prenda(a).color.toLowerCase()} con pants ${prenda(b).color.toLowerCase()}`;
+  const pone = (na, nb) => {
+    if (na === a && nb === b) return; if (na !== a) v.tine(a = na); if (nb !== b) v.tine(b = nb); titulo = null; pinta();
+    if (suya) { history.replaceState(history.state, '', new URL(`fit/${rutaFit(a, b)}/${location.search}`, sitio())); document.title = `${frase()} | Alvento`; } // en su propia página, la dirección siempre es la del fit que ves
+  }, pon = id => prenda(id).tipo === 'hoodie' ? pone(id, b) : pone(a, id);
+  /** Otra combinación, la que salga: los dos colores entran con una ráfaga mientras da la vuelta. */
+  const azar = () => { const o = hoodies().flatMap(x => pantses().map(y => [x, y])).filter(([x, y]) => x.publicada && y.publicada && (x.id !== a || y.id !== b)); if (!o.length) return; const [x, y] = o[Math.floor(Math.random() * o.length)]; v.rafaga(1); if (!viento.prendido) v.vuelta(Math.random() < .5 ? 1 : -1); pone(x.id, y.id); };
   sec.addEventListener('alv:fit', e => { const { arriba, abajo, nombre, mensaje } = e.detail; pone(prenda(arriba)?.tipo === 'hoodie' ? arriba : a, prenda(abajo)?.tipo === 'pants' ? abajo : b); titulo = nombre ? { nombre, mensaje } : null; pinta(); });
-  function pinta() {
-    const pa = prenda(a), pb = prenda(b), foto = FOTO_FIT[`${a}+${b}`], guardado = fits.some(f => f.a === a && f.b === b);
-    const fila = (slot, p) => {
-      const t = miTalla(p.tipo), n = p.corto.toLowerCase();
-      return h('div.fit-fila', {}, h('div.fit-cual', {}, h('div', {}, h('strong', { ariaLive: 'polite' }, `${p.corto} ${p.color.toLowerCase()}`), h('span', {}, precio(p))), h('div.fit-flechas', {}, h('button.redondo', { type: 'button', ariaLabel: `Cambiar ${n}, anterior`, onclick: () => pasa(slot, -1) }, icono('izq')), h('button.redondo', { type: 'button', ariaLabel: `Cambiar ${n}, siguiente`, onclick: () => pasa(slot, 1) }, icono('der')))),
-        h('div.tallas', { role: 'group', ariaLabel: `Talla de ${p.corto}` }, p.tallas.map(x => h('button', { type: 'button', ariaPressed: String(t === x.talla), disabled: x.hay === false, className: x.hay === false ? 'agotada' : '', ariaLabel: x.hay === false ? `${x.talla}, agotada` : x.talla, onclick: () => { ponTalla(p.tipo, x.talla); } }, x.talla))));
-    };
-    const losDos = () => { const ta = miTalla('hoodie'), tb = miTalla('pants'); if (!ta || !tb) { aviso('Elige tu talla de hoodie y de pants.'); return; } const x = agrega(a, ta, 1, { origen: foro, angulo: m.angulo, calla: true }), y = x && agrega(b, tb, 1, { calla: true }); if (x && y) aviso('Tu fit ya está en la bolsa.', ['Ver bolsa', () => $('[data-abre="bolsa"]').click()]); };
-    const azar = () => { const o = hoodies().flatMap(x => pantses().map(y => [x.id, y.id])).filter(([x, y]) => x !== a || y !== b), [x, y] = o[Math.floor(Math.random() * o.length)]; pone(x, y, Math.random() < .5 ? 1 : -1); };
-    const guardaFit = () => { fits = guardado ? fits.filter(f => f.a !== a || f.b !== b) : [...fits, { a, b, nombre: titulo?.nombre }]; guardaLista(); aviso(guardado ? 'Se quitó de tu lista.' : 'Tu fit se guardó en tu lista.'); pinta(); };
-    panel.replaceChildren(titulo ? h('div.fit-titulo', {}, h('h3', {}, titulo.nombre), titulo.mensaje && h('p', {}, titulo.mensaje)) : '', fila('a', pa), fila('b', pb),
-      h('div.botones', {}, h('button.boton.lleno', { type: 'button', onclick: losDos }, 'Agregar los dos'), h('button.boton', { type: 'button', onclick: azar }, 'Combinar al azar')),
-      h('div.botones', {}, h('button.boton.chico', { type: 'button', ariaPressed: String(guardado), onclick: guardaFit }, icono('corazon', 18), guardado ? 'Guardado' : 'Guardar'), h('button.boton.chico', { type: 'button', onclick: () => manda({ ruta: `fit/${rutaFit(a, b)}/`, titulo: 'Manda este fit', texto: 'Mira este fit de Alvento.' }) }, icono('mandar', 18), 'Mandar')),
-      foto ? h('figure.fit-foto', {}, fotoDe(foto, `Hoodie y pants ${pa.color.toLowerCase()} puestos`, '160px'), h('figcaption', {}, 'Así se ve puesto.')) : '');
+
+  /* Soplarle: el viento del micrófono mueve la tela, la hace girar y, si es fuerte, escoge otro fit. */
+  const mic = h('button.boton.chico', { type: 'button', ariaPressed: 'false' }, icono('viento', 18), 'Usar el micrófono'), aguja = h('i'), barra = h('span.fuerza-barra', { ariaHidden: 'true' }, aguja), dice = h('p.nota', { role: 'status' }), DICE = 'Sopla y la ropa se moverá, si soplas fuerte cambiará de color. El sonido se mide en tu dispositivo y no se graba.'; let dicho = '';
+  const di = t => { if (t !== dicho) dice.textContent = dicho = t; }, apaga = () => { if (!viento.prendido) return; viento.apaga(); mic.lastChild.textContent = 'Usar el micrófono'; mic.setAttribute('aria-pressed', 'false'); barra.hidden = true; di(DICE); reposa(); };
+  const reposa = () => { soplaba = false; v.cuerpo.prisa = 3.2; v.ve(FRENTE + Math.round((v.angulo + v.cuerpo.v * .3 - FRENTE) / VUELTA) * VUELTA); };
+  function sopla(dt) {
+    if (!viento.prendido) return; const f = viento.oye(dt), c = v.cuerpo; aguja.style.transform = `scaleX(${acota(f, .01)})`; if (f > .06) { const r = beaufort(f); di(`Fuerza ${r.n} de 12, ${r.nombre}.`); }
+    if (f > .14 && !c.dedo) { soplaba = true; c.meta = null; c.soplo = Math.max(c.soplo, f * 1.5); c.v += (f * f * 11 - c.v) * (1 - Math.exp(-dt * 2.4)); } else if (soplaba && f < .08) reposa();
+    harto = f > .52 ? harto + dt : 0; if (harto > .35 && armado) { armado = false; azar(); } if (f < .3) armado = true;
   }
-  foro.tabIndex = 0; fija('a', a); fija('b', b); alCambiarDatos(pinta); addEventListener('alv:talla', pinta);
-  vigila(foro, { cerca: () => { if (!calmado.matches) carga(); }, entra: () => { seVe = true; if (!calmado.matches) carga(); }, sale: () => { seVe = false; for (const c of Object.values(capas)) c?.l.suelta(); }, margen: '60% 0px' });
+  mic.addEventListener('click', () => { if (viento.prendido) { apaga(); return; } ocupa(mic, async () => {
+    try { await Promise.all([viento.prende(), v.carga()]); mic.lastChild.textContent = 'Apagar el micrófono'; mic.setAttribute('aria-pressed', 'true'); barra.hidden = false; di('Acércate al micrófono y sopla.'); const r = foro.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * .5) foro.scrollIntoView({ block: 'center', behavior: calmado.matches ? 'auto' : 'smooth' }); }
+    catch (e) { viento.apaga(); aviso(e.name === 'NotAllowedError' ? 'El micrófono no tiene permiso, puedes darlo en los ajustes de tu navegador.' : 'No se encontró tu micrófono.'); }
+  }); });
+  barra.hidden = true; di(DICE); const aire = puede3d && !calmado.matches && navigator.mediaDevices ? h('div.fit-viento', {}, mic, barra, dice) : null; document.addEventListener('visibilitychange', () => { if (document.hidden) apaga(); });
+
+  async function imagen() {
+    await v.carga(); const archivo = await lamina(async x => {
+      fondoMarca(x); const W = 940, A = 1410; let f = v.saca(W, A, { giro: FRENTE }); if (!f) { f = new Image(); f.src = fotoFit(a, b); await f.decode(); } x.drawImage(f, 540 - W / 2, 210, W, A);
+      renglon(x, frase(), 1650, 44, 640); renglon(x, sitio().replace(/^https?:\/\/|\/$/g, ''), 1706, 32);
+    }, 'mi-fit-alvento.png', false); await comparte({ texto: `Este es mi fit de Alvento, arma el tuyo: ${new URL(`fit/${rutaFit(a, b)}/`, sitio()).href}`, archivo });
+  }
+  function pinta() {
+    const pa = prenda(a), pb = prenda(b), ps = [pa, pb], d = drop(), guardado = fits.some(f => f.a === a && f.b === b), id = p => p.tallas.find(t => t.talla === miTalla(p.tipo))?.id;
+    const fila = p => h('div.fit-fila', {}, h('div.fit-cual', {}, h('h3', {}, p.corto), h('span', {}, precio(p))), h('div.fit-escoge', {}, tonos(p.tipo, p.id, pon), tallas(p, { elegida: miTalla(p.tipo), alElegir: t => ponTalla(p.tipo, t) })));
+    const losDos = () => { const ta = miTalla('hoodie'), tb = miTalla('pants'); if (!ta || !tb) { aviso(`Elige tu talla de ${ta ? 'pants' : tb ? 'hoodie' : 'hoodie y de pants'}.`); return; } const x = agrega(a, ta, 1, { origen: foro, angulo: v.angulo, calla: true }), y = x && agrega(b, tb, 1, { calla: true }); if (x && y) aviso('Tu fit ya está en la bolsa.', ['Ver bolsa', () => $('[data-abre="bolsa"]').click()]); };
+    const guardaFit = () => { fits = guardado ? fits.filter(f => f.a !== a || f.b !== b) : [...fits, { a, b, nombre: titulo?.nombre }]; guardaLista(); aviso(guardado ? 'Se quitó de tu lista.' : 'Tu fit se guardó en tu lista.'); pinta(); };
+    const ya = d.estado === 'proximo' && ps.every(p => enLista(id(p))), boton = d.estado === 'proximo' ? h(`button.boton.compra${ya ? '' : '.lleno'}`, { type: 'button', onclick: () => avisame({ ids: [a, b] }) }, ya && icono('palomita', 18), ya ? 'Estás en la lista' : 'Avísame cuando abra') : ps.every(p => p.abierta) ? h('button.boton.compra.lleno', { type: 'button', onclick: losDos }, 'Agregar los dos') : h('button.boton.compra.lleno', { type: 'button', onclick: () => avisame() }, 'Avísame del siguiente');
+    repinta(panel, titulo ? h('div.fit-titulo', {}, h('h3', {}, titulo.nombre), titulo.mensaje && h('p', {}, titulo.mensaje)) : null, fila(pa), fila(pb), boton,
+      h('div.fit-mas', {}, h('button.liga', { type: 'button', ariaPressed: String(guardado), onclick: guardaFit }, icono('corazon', 18), guardado ? 'Guardado' : 'Guardar'), h('button.liga', { type: 'button', onclick: () => manda({ ruta: `fit/${rutaFit(a, b)}/`, titulo: 'Manda este fit', texto: 'Mira este fit de Alvento.' }) }, icono('mandar', 18), 'Mandar'), h('button.liga', { type: 'button', onclick: e => ocupa(e.currentTarget, imagen) }, icono('bajar', 18), 'Crear historia')), aire);
+    foro.setAttribute('aria-label', `${frase()} en 3D, usa las flechas para girarlo`);
+  }
+  vuelta.addEventListener('click', () => { v.carga(); v.voltea(); }); otro.addEventListener('click', () => { v.carga(); azar(); }); alCambiarDatos(pinta); addEventListener('alv:talla', pinta); addEventListener('alv:avisos', pinta); acompana(foro, v); new IntersectionObserver(([e]) => { if (!e.isIntersecting) apaga(); }).observe(sec);
 }
 
 /* ── Lo que te mandan llega tapado con la manta ── */

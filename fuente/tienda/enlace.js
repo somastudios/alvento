@@ -35,6 +35,6 @@ export function montaEnlace(sec) {
       letrero(x, 'Drop 001', 260, 150, 760); letrero(x, `De parte de ${yo.nombre}`, 345, 54, 500); letrero(x, enlace().replace(/^https?:\/\//, ''), 1880, 34, 500);
     }, 'mi-enlace-alvento.png'); await comparte({ texto: enlace(), archivo });
   }
-  const premio = $('[data-premio]', sec); alCambiarDatos(() => { premio.hidden = !(ajustes.racha.premio > 0); if (!premio.hidden) premio.textContent = `Cada pedido te deja ${pesos(ajustes.racha.premio)} a favor. ${ajustes.racha.nota}`.trim(); });
+  const premio = $('[data-premio]', sec); alCambiarDatos(() => { sec.hidden = !(ajustes.racha.premio > 0 || guarda.lee('racha', null)); premio.hidden = !(ajustes.racha.premio > 0); if (!premio.hidden) premio.textContent = `Cada pedido te deja ${pesos(ajustes.racha.premio)} a favor. ${ajustes.racha.nota}`.trim(); });
   pinta(); const mia = guarda.lee('racha', null); if (mia) rpc('racha_ver', { p_codigo: mia.codigo, p_llave: mia.llave }).then(r => { if (r) { yo = r; pinta(); } }).catch(() => {});
 }

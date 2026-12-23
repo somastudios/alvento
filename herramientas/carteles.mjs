@@ -1,0 +1,23 @@
+// Las fotos fijas de cada prenda, de cada fit y del armado. Son el primer cuadro del 3D de la tienda, dibujado por el mismo
+// motor y con la misma cámara: por eso, cuando el 3D toma su lugar, no se nota.
+// Uso: node herramientas/carteles.mjs [solo] · vuelve a correrlo si cambian las prendas, los encuadres o los colores.
+import { build } from 'esbuild'; import { createRequire } from 'node:module'; import http from 'node:http'; import { readFile, writeFile } from 'node:fs/promises'; import { extname } from 'node:path';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const define = { __TELA__: '"_/tela.js"', __MALLA__: '"_/malla.js"' }, hecho = (await build({ stdin: { contents: `import { visor, MARCO, trae, cuerpo } from './fuente/tienda/visor.js'; import { toma } from './fuente/tienda/armado.js'; Object.assign(window, { visor, MARCO, trae, cuerpo, toma });`, resolveDir: process.cwd() }, bundle: true, format: 'esm', write: false, define })).outputFiles[0].text;
+const cosas = { '/_/v.js': hecho }; for (const n of ['tela', 'malla']) cosas[`/_/${n}.js`] = (await build({ entryPoints: [`fuente/tienda/${n}.js`], bundle: true, format: 'esm', write: false, define })).outputFiles[0].text;
+const srv = http.createServer(async (q, r) => { const u = q.url.split('?')[0]; try { if (u === '/') { r.writeHead(200, { 'content-type': 'text/html' }); r.end('<html data-raiz="./"><body><script type="module" src="_/v.js"></script>'); return; } const d = cosas[u] ?? await readFile('.' + u); r.writeHead(200, { 'content-type': extname(u) === '.js' ? 'text/javascript' : extname(u) === '.webp' ? 'image/webp' : 'application/octet-stream' }); r.end(d); } catch { r.writeHead(404); r.end(); } }).listen(0);
+const T = {}, G = Math.PI; for (const c of ['negro', 'gris']) for (const [k, a] of [['', 0], ['-e', G]]) { T[`giro-hoodie-${c}${k}`] = [[`hoodie-${c}`], 'hoodie', a, 840]; T[`giro-pants-${c}${k}`] = [[`pants-${c}`], 'pants', a, 720]; for (const d of ['negro', 'gris']) T[`fit-${c}-${d}${k}`] = [[`hoodie-${c}`, `pants-${d}`], 'fit', a, 720]; }
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 900, height: 900 } }); p.on('pageerror', e => console.log('error', e.message)); p.on('console', m => { if (m.type() === 'error') console.log(m.text().slice(0, 400)); });
+await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction('window.visor'); const solo = process.argv[2]; let kb = 0;
+for (const [n, [ids, marco, giro, w]] of Object.entries(T)) {
+  if (solo && !n.includes(solo)) continue;
+  const d = await p.evaluate(async ([ids, marco, giro, w]) => { const f = document.createElement('div'), v = window.visor(f, { ids, marco: window.MARCO[marco], arrastra: false }), M = window.MARCO[marco]; await v.carga(); v.ve(v.angulo + giro, true); const c = v.saca(w * 2, Math.round(w * 2 * M.h / M.w)); if (!c) throw new Error(JSON.stringify(window.alvFallas)); const q = document.createElement('canvas'); q.width = w; q.height = Math.round(w * M.h / M.w); const x = q.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, q.width, q.height); return q.toDataURL('image/webp', .84); }, [ids, marco, giro, w]);
+  const z = Buffer.from(d.split(',')[1], 'base64'); kb += z.length / 1024; await writeFile(`peli/${n}.webp`, z); console.log(n, Math.round(z.length / 1024), 'KB');
+}
+// El armado, de noche: cómo empieza y cómo termina, para pantallas anchas y para el celular.
+for (const [n, s, w, a] of [['cosido', 0, 1200, 960], ['cosido-v', 0, 780, 1040], ['cosido-fin', 1, 1200, 960], ['cosido-fin-v', 1, 780, 1040]]) {
+  if (solo && !n.includes(solo)) continue;
+  const d = await p.evaluate(async ([s, w, a]) => { const m = await window.trae(), p = await m.prenda('hoodie'), e = window.toma(s, w / a), am = window.cuerpo(e.giro).modos(p).map(v => v * e.viento), W = w * 2, A = a * 2, l = m.dibuja({ w: W, h: A, camara: e.camara, noche: 1, clave: e.clave, obra: { ...e.obra, t: 0 }, piezas: [{ p, tinta: 'gris', giro: e.giro, am }] }), q = document.createElement('canvas'); if (!l) throw new Error(JSON.stringify(window.alvFallas)); q.width = w; q.height = a; const x = q.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(l, 0, l.height - A, W, A, 0, 0, w, a); return q.toDataURL('image/webp', .8); }, [s, w, a]);
+  const z = Buffer.from(d.split(',')[1], 'base64'); kb += z.length / 1024; await writeFile(`peli/${n}.webp`, z); console.log(n, Math.round(z.length / 1024), 'KB');
+}
+console.log(Math.round(kb), 'KB en total'); await b.close(); srv.close();

@@ -4,7 +4,7 @@ from shapely.geometry import Polygon, LineString
 from shapely import affinity
 from malla import paralela, puntadas, relieve, largo, reparte
 import logo
-PX=22; LADO=186; ARRUGA=1.
+PX=22; LADO=186; ARRUGA=.28
 def acomoda(g):
     """Lugar de cada pieza en la textura, en cm."""
     x=y=1.; alto=0; r={}
@@ -36,8 +36,8 @@ def textura(g,lugar):
         rib=p.nombre.startswith(('puno','pretina')); cin=p.nombre.startswith('cintura')
         h=-.13*np.exp(-(d/.09)**2)+(.045*np.clip((1.05-d)/.12,0,1)*np.clip(d/.12,0,1) if not rib else 0)+.055*f1[s]*np.exp(-d/.9)+.03*f2[s]*np.exp(-d/2.)
         if rib or cin:
-            X=(np.arange(x0,x1)/PX-lugar[k][0])[None]; per=.46 if rib else 1.; w=np.cos(2*np.pi*X/per)
-            h=h+(.05*np.sign(w)*np.abs(w)**.7 if rib else .05*f1[s]); R[s][m>0]=1 if rib else 2
+            X=(np.arange(x0,x1)/PX-lugar[k][0])[None]; per=.38 if rib else 1.; w=np.cos(2*np.pi*X/per)
+            h=h+(.030*np.sign(w)*np.abs(w)**.7 if rib else .05*f1[s]); R[s][m>0]=1 if rib else 2
         if not rib: h=h+ar[s]*(.55 if p.nombre.startswith('capucha') else 1.)
         H[s]=np.where(m>0,h,H[s]); C[s]=np.where(m>0,np.exp(-d/.5),C[s])
     return H,R,C

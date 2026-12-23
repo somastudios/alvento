@@ -6,7 +6,9 @@ import sys,cv2,numpy as np,glob,json,struct,subprocess,io,os
 from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
 def lee(r,W,H,rec=None,caja=None,centro=.5):
-    i=cv2.imread(r,-1).astype(np.float32); i[...,:3]*=i[...,3:]/255   # premultiplicado para reducir sin orillas sucias
+    i=cv2.imread(r,-1).astype(np.float32)
+    if 'camina_gris' in r: i[...,:3]=255*(i[...,:3]/255)**.70   # la luz de la caminata pega de lado: sin esto el gris jaspe se ve un paso más oscuro que en el giro y en la foto
+    i[...,:3]*=i[...,3:]/255   # premultiplicado para reducir sin orillas sucias
     if caja: h,w=i.shape[:2]; i=i[round(caja[1]*h):round(caja[3]*h),round(caja[0]*w):round(caja[2]*w)]
     if PLUMA: i*=pluma(i)
     if rec: w=int(round(i.shape[0]*rec)); x=int(np.clip(round(i.shape[1]*centro-w/2),0,i.shape[1]-w)); i=i[:,x:x+w]

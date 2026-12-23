@@ -1,13 +1,15 @@
 // La portada, la película que se mueve con el scroll y lo que une a la página.
 import { $, $$, h, guarda } from '../comun/dom.js';
 import { rpc, explica } from '../comun/base.js';
-import { serie, lector, anima, vigila, calma, acota, calmado, pulso, anota } from './peli.js';
+import { anima, vigila, calmado, pulso, anota, tapada } from './peli.js';
 import { aguanta, cinta, cintaVideo, pintor, puedeCinta, rolloDe } from './cinta.js';
-import { alCambiarDatos, ajustes, whats } from './datos.js';
+import { alCambiarDatos, ajustes, drop, whats } from './datos.js';
 import { abreBolsa } from './bolsa.js';
 import { montaFit, abreLista, abreEnlace, deRuta, pintaCorazones } from './fit.js';
-import { montaDrop, montaFicha, guia, avisame } from './ficha.js';
-import { montaSoplo } from './soplo.js';
+import { montaDrop, montaFicha, guia } from './ficha.js';
+import { montaArmado } from './armado.js';
+import { avisame, montaEstado } from './avisos.js';
+import { fraseDrop } from './piezas.js';
 import { montaEnlace, llegada } from './enlace.js';
 import { intro } from './intro.js';
 import { aviso, ocupa, pantalla } from './ui.js';
@@ -15,7 +17,7 @@ const raiz = document.documentElement, RAIZ = raiz.dataset.raiz, ancha = matchMe
 
 /* ── Portada: alguien camina sin cuerpo ── */
 function portada(sec) {
-  const foro = $('.portada-foro', sec), botones = $$('[data-tono]', sec), FPS = 30, CHICA = { r: 'm', w: 720, h: 960 }; let talla = ancha.matches ? { r: 'g', w: 864, h: 1152 } : CHICA, modo = puedeCinta ? cinta : cintaVideo;
+  montaEstado($('.portada-estado', sec), fraseDrop); const foro = $('.portada-foro', sec), botones = $$('[data-tono]', sec), FPS = 30, CHICA = { r: 'm', w: 720, h: 960 }; let talla = ancha.matches ? { r: 'g', w: 864, h: 1152 } : CHICA, modo = puedeCinta ? cinta : cintaVideo;
   const url = t => `${RAIZ}peli/camina-${t}-${talla.r}.mp4`, abre = t => Object.assign(modo(url(t)), { tono: t });
   let p = null, viva = null, nueva = null, mezcla = 0, pos = 0, seVe = false, fuera = null, tono = 'negro', visto = false, formada = false, seco = 0;
   const marca = () => { for (const b of botones) { const e = b.dataset.tono === tono; b.setAttribute('aria-pressed', e); b.toggleAttribute('data-viene', e && Boolean(viva) && tono !== viva.tono && !mezcla); } };
@@ -27,7 +29,7 @@ function portada(sec) {
     if (talla !== CHICA) talla = CHICA; else if (modo === cinta) modo = cintaVideo; else return; pide();
   }
   function paso(dt) {
-    if (viva.error) { baja(viva.error); return; }
+    if (tapada() && visto) return; if (viva.error) { baja(viva.error); return; }
     let f, g; if (viva.esVideo) { f = viva.toma(); g = nueva?.toma(); }
     else {
       pos += dt * FPS; const k = Math.floor(pos); viva.prepara(k); f = viva.toma(k); if (nueva && !formada) formada = nueva.espera(k + 7); if (nueva && formada) { nueva.prepara(k); g = nueva.toma(k); }
@@ -50,21 +52,6 @@ function portada(sec) {
     const img = $('img', foro), ya = () => { if (raiz.classList.contains('con-intro')) { addEventListener('alv:manta', () => { if (modo === cinta) rolloDe(url(tono)); }, { once: true }); addEventListener('alv:abre', pide, { once: true }); setTimeout(pide, 12000); } else pide(); }; if (img.complete) ya(); else img.addEventListener('load', ya, { once: true });
   }
   for (const b of botones) b.addEventListener('click', () => { if (b.dataset.tono === tono) return; tono = b.dataset.tono; if (!visto) { $('img', foro).src = `${RAIZ}peli/camina-${tono}.webp`; if (viva) { viva.quita(); viva = abre(tono); } } marca(); if (visto) entra(); });
-}
-
-/* ── Así se arma: el dedo mueve la película ── */
-function cosido(sec) {
-  const foro = $('.cosido-foro', sec), fijo = $('.cosido-fijo', sec), pasos = $$('.cosido-pasos li', sec);
-  if (calmado.matches) { sec.classList.add('en-fotos'); return; }
-  const chica = matchMedia('(max-width:860px),(max-aspect-ratio:1/1)').matches, s = serie(`peli/cosido-${chica ? 'm' : 'g'}.bin`), l = lector(s, { guarda: chica ? 18 : 14 }); let a = 0, fuera = null, arriba = 0, largo = 1, cual = -1;
-  l.alPintar(() => { if (!l.lienzo.isConnected) { foro.append(l.lienzo); foro.classList.add('con-peli'); } });
-  const mide = () => { arriba = sec.getBoundingClientRect().top + scrollY; largo = Math.max(1, sec.offsetHeight - fijo.offsetHeight); };
-  const paso = dt => {
-    const n = s.n || 128, meta = acota((scrollY - arriba) / largo) * (n - 1); a += (meta - a) * (1 - Math.exp(-dt * 11)); if (Math.abs(meta - a) < .03) a = meta; l.ve(a);
-    const q = a / (n - 1), i = q < .30 ? 0 : q < .60 ? 1 : 2; if (i !== cual) { cual = i; pasos.forEach((p, j) => p.classList.toggle('aqui', j === i)); }
-  };
-  vigila(sec, { cerca: () => { mide(); calma(() => s.baja()); }, entra: () => { mide(); s.baja(); fuera ||= anima(paso); }, sale: () => { fuera?.(); fuera = null; l.suelta(); }, margen: '140% 0px' });
-  addEventListener('resize', mide); new ResizeObserver(mide).observe(document.body); paso(0);
 }
 
 /* ── La barra se quita al bajar y vuelve al subir ── */
@@ -93,8 +80,8 @@ if (/[?&]diagnostico/.test(location.search)) import(new URL(`${RAIZ}js/diagnosti
 barra(); intro();
 // Quien pidió menos movimiento en su teléfono ve la página quieta, pero puede encenderla.
 { const b = $('[data-mueve]'); if (b && calmado.pide) { const va = !calmado.matches; b.textContent = va ? 'Quitar animaciones' : 'Ver con animaciones'; b.hidden = false; b.addEventListener('click', () => { guarda.pon('mueve', va ? null : 1); location.reload(); }); } }
-monta('#portada', portada); monta('#drop', montaDrop); monta('#cosido', cosido); monta('#fit', s => montaFit(s, deRuta(document.body.dataset.fit)));
-monta('#soplale', montaSoplo); monta('#enlace', montaEnlace); if (document.body.dataset.prenda) montaFicha(); pintaCorazones();
+monta('#portada', portada); monta('#drop', montaDrop); monta('#cosido', montaArmado); monta('#fit', s => montaFit(s, deRuta(document.body.dataset.fit)));
+monta('#enlace', montaEnlace); if (document.body.dataset.prenda) montaFicha(); pintaCorazones();
 
 function menu() {
   const ligas = $$('.barra-ligas a').map(a => {
@@ -108,9 +95,9 @@ document.addEventListener('click', e => { ABRE[e.target.closest('[data-abre]')?.
 
 alCambiarDatos(() => {
   for (const a of $$('[data-whats]')) a.href = whats(a.dataset.whats);
-  const p = $('#correo-promo'), b = ajustes.bienvenida;
-  if (p) p.textContent = b ? `Deja tu correo y recibirás un código ${b.tipo === 'porcentaje' ? `de ${b.valor} %` : 'de descuento'} para tu primera compra.` : 'Deja tu correo y te escribiremos cuando salga.';
-  for (const [k, e] of [['envios', $('#txt-envios')], ['cambios', $('#txt-cambios')]]) if (e && ajustes[k]) e.textContent = ajustes[k];
+  const p = $('#correo-promo'), b = ajustes.bienvenida, abre = drop().estado === 'proximo';
+  if (p) p.textContent = b ? `Deja tu correo y recibirás un código ${b.tipo === 'porcentaje' ? `de ${b.valor} %` : 'de descuento'} para tu primera compra.` : `Deja tu correo y te escribiremos ${abre ? 'el día que abra' : 'cuando salga'}.`;
+  for (const e of $$('[data-ajuste]')) { const t = ajustes[e.dataset.ajuste]; if (t) e.textContent = t; const c = e.closest('details'); if (c) c.hidden = !e.textContent; } // cambios y envíos se escriben en el CRM
 });
 const correo = $('#correo');
 correo?.addEventListener('submit', e => {
@@ -119,7 +106,7 @@ correo?.addEventListener('submit', e => {
     m.textContent = '';
     try {
       const r = await rpc('registrar_correo', { p_correo: i.value }); if (r?.codigo) guarda.pon('codigo', r.codigo);
-      correo.replaceChildren(h('p.gracias', { role: 'status' }, r?.codigo ? ['Tu código es ', h('strong', {}, r.codigo), ', ya quedó puesto en tu bolsa.'] : 'Listo, te escribiremos cuando salga el siguiente drop.'));
+      correo.replaceChildren(h('p.gracias', { role: 'status' }, r?.codigo ? ['Tu código es ', h('strong', {}, r.codigo), ', ya quedó puesto en tu bolsa.'] : `Listo, te escribiremos ${drop().estado === 'proximo' ? `el día que abra el ${drop().nombre}` : 'cuando salga el siguiente drop'}.`));
     } catch (x) { m.textContent = explica(x); }
   });
 });
