@@ -4,12 +4,12 @@ import { anima, vigila, calma, acota, mezcla, suave, calmado, pulso, anota, tapa
 import { trae, cuerpo, puede3d } from './visor.js';
 import { cuadro, descansa, resolucion } from './ritmo.js';
 const G = Math.PI / 180;
-/** Lo que se ve en el punto s del scroll (0 a 1) para un cuadro de proporción asp: se arma, la cámara se mete a la costura, da la vuelta y se imprime la espalda. */
+/** Lo que se ve en el punto s del scroll (0 a 1) para un cuadro de proporción asp: se arma, la cámara sigue al hilo de la bolsa al hombro, da la vuelta y se imprime la espalda. */
 export function toma(s, asp) {
-  const T = acota((s - .04) / .42), z = suave(.10, .95, T), macro = suave(.43, .53, s) * (1 - suave(.63, .74, s)), v = suave(.63, .80, s), c = suave(.70, .86, s), co = suave(.51, .645, s);
-  const a0 = Math.max(202, 150 / asp), a1 = Math.max(120, 116 / asp), a2 = Math.max(80, 82 / asp), am = Math.max(34, 30 / asp), lejos = mezcla(mezcla(a0, a1, z), a2, c), alto = lejos * (am / lejos) ** macro; // el acercamiento va parejo a la vista
-  return { giro: (mezcla(-24, 16, suave(0, .46, s)) + v * 176 - suave(.84, 1, s) * 14) * G, camara: { alto, x: -21 * macro, z: mezcla(mezcla(mezcla(111, 118, z), 119, c), 122 + 9 * co, macro), el: mezcla(-3, -1, c) }, clave: [mezcla(-.6, -.82, c), mezcla(-.55, -.46, c), mezcla(.6, .52, c)],
-    obra: { T, mesa: Math.min(1, lejos / a0), cose: s < .5 ? 0 : s > .66 ? 999 : mezcla(100, 152, co), brilla: suave(.5, .53, s) * (1 - suave(.63, .655, s)), relieve: acota((s - .79) / .14) }, viento: suave(.46, .56, s) };
+  const T = acota((s - .04) / .42), z = suave(.10, .95, T), macro = suave(.43, .53, s) * (1 - suave(.63, .74, s)), v = suave(.63, .80, s), c = suave(.70, .86, s), hilo = 100 + 20 * suave(.505, .56, s) + 14 * suave(.555, .622, s) + 18 * suave(.615, .65, s), sigue = suave(.522, .585, s); // el hilo sube por la bolsa y luego, más despacio, por el hombro
+  const a0 = Math.max(202, 150 / asp), a1 = Math.max(120, 116 / asp), a2 = Math.max(80, 82 / asp), am = Math.max(27, 21 / asp), lejos = mezcla(mezcla(a0, a1, z), a2, c), alto = lejos * (am / lejos) ** macro; // el acercamiento va parejo a la vista
+  return { giro: (mezcla(-24, 16, suave(0, .46, s)) + v * 176 - suave(.84, 1, s) * 14) * G, camara: { alto, x: mezcla(-14, -23.5, sigue) * macro, z: mezcla(mezcla(mezcla(111, 118, z), 119, c), mezcla(111.5, 128.5, sigue), macro), el: mezcla(-3, -1, c) }, clave: [mezcla(-.6, -.82, c), mezcla(-.55, -.46, c), mezcla(.6, .52, c)],
+    obra: { T, mesa: Math.min(1, lejos / a0), cose: s < .5 ? 0 : s > .66 ? 999 : hilo, brilla: suave(.5, .53, s) * (1 - suave(.63, .655, s)), relieve: acota((s - .79) / .14) }, viento: suave(.46, .56, s) };
 }
 export function montaArmado(sec) {
   const foro = $('.cosido-foro', sec), fijo = $('.cosido-fijo', sec), pasos = $$('.cosido-pasos li', sec);

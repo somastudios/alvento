@@ -57,7 +57,7 @@ void main(){
   if(vT<3.5){float s=sin(vL.z*21.+atan(vN.x,-vN.y)*2.)*sin(vL.z*21.-atan(vN.x,-vN.y)*2.);o=vec4(curva(cordon[A]*E*(.86+.22*s)*(.72+.28*nv)),1.);}
   else{vec3 re=reflect(-ve,N0);float b=pow(clamp(dot(re,normalize(vec3(-.62,-.48,.62))),0.,1.),18.)*3.+irr(re)*.75;o=vec4(curva(metal[A]*b*par[A].x),1.);}return;}
  vec4 f=texture(tF,vU/12.);float an=fwidth(vU.x)+fwidth(vU.y);
- float cose=0.;if(dentro<.5){vec4 d=textureGrad(tD,uv,dFdx(vU)/wh,dFdy(vU)/wh);float h=smoothstep(obra.x+1.2,obra.x-1.2,vL.z),z=(vL.z-obra.x)/1.6;cose=((d.w*1.6+.34)*exp(-z*z*2.2)+.05*exp(-z*z*.10))*obra.z;G+=(d.xy-.5)/.17*relieve*h;ao*=mix(1.,d.z,h);co=d.w*h;}
+ float cose=0.;if(dentro<.5){vec4 d=textureGrad(tD,uv,dFdx(vU)/wh,dFdy(vU)/wh);float h=smoothstep(obra.x+1.2,obra.x-1.2,vL.z),z=vL.z-obra.x;cose=(d.w*(3.4*exp(-z*z*.7)+1.5*exp(-z*z*.016)*h)+.03*exp(-z*z*.02))*obra.z;G+=(d.xy-.5)/.17*relieve*h;ao*=mix(1.,d.z,h);co=d.w*h;}
  if(vT>.5&&vT<1.5){float per=.38,x=vU.x/per*6.2831853,q=1.-smoothstep(.10,.34,fwidth(vU.x)/per),w=cos(x);G.x+=-.034*6.2831853/per*sin(x)*mix(.6,1.,abs(w))*q;ao*=mix(.93,.80+.20*smoothstep(-.9,.5,w),q);}
  if(vT>1.5&&vT<2.5){float b=floor(vU.y/1.32),x=vU.x*4.4+sin(vU.x*1.27+b*2.3)*1.5+b*1.1,q=1.-smoothstep(.25,.9,fwidth(vU.x));G.x+=cos(x)*.27*(.6+.4*sin(vU.x*.83+b*1.7))*q;ao*=1.-.13*(.5-.5*sin(x))*q;}
  if(mete.z>0.)ao*=1.-.62*smoothstep(mete.x-9.,mete.y,vL.z);
